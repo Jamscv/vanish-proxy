@@ -24,7 +24,8 @@ const {
   ensurePaletteMap,
   getAirRuntimeId,
   getPalette,
-  nameFromRid
+  nameFromRid,
+  setPaletteEntry
 } = require('../core/chunk-scan')
 
 const AIR_BLOCK_NAMES = new Set([
@@ -46,6 +47,16 @@ function coerceRid (rid) {
 function isAirAt (player, rid, blockName) {
   if (blockName) return AIR_BLOCK_NAMES.has(blockName)
   return rid === getAirRuntimeId(player)
+}
+
+function resolveBlockName (player, rid) {
+  const palette = getPalette(player)
+  const paletteMap = ensurePaletteMap(player)
+  let name = nameFromRid(rid, palette, paletteMap, player)
+  if (!name && palette && rid >= 0 && rid < palette.length && palette[rid]) {
+    name = palette[rid]
+  }
+  return name || null
 }
 
 const BASE_FAKE_RID = 900000
@@ -107,7 +118,8 @@ function storageTypeFromBlockName (name) {
   return null
 }
 
-const DEFAULT_RANGE = 150
+const MAX_RANGE = 256
+const DEFAULT_RANGE = MAX_RANGE
 
 const TRACER_BEADS         = 10
 const TRACER_UPDATE_TICKS  = 4
@@ -135,11 +147,13 @@ module.exports = {
     player._seNextRid = BASE_FAKE_RID
     player._seTracerNextRid = TRACER_BASE_RID
     player._sePos = null
-    player._seRange = DEFAULT_RANGE
+    if (player._seRange === undefined) player._seRange = DEFAULT_RANGE
+    player._seBlockRid = new Map()
 
     player.on('clientbound', (data, des) => {
       if (data.name === 'start_game' || data.name === 'change_dimension' || data.name === 'transfer') {
         player._seFound.clear(); player._seMarkers.clear(); player._seNextRid = BASE_FAKE_RID
+        player._seBlockRid.clear()
         clearAllTracers(player); player._seTracerNextRid = TRACER_BASE_RID
         return
       }
@@ -210,8 +224,8 @@ module.exports = {
         sendMessage(player, theme.line('StorageESP', `§7tracers ${player._seTracersEnabled ? '§aON' : '§cOFF'}`))
       } else if (a === 'range') {
         const n = parseInt(args[1])
-        if (n >= 10 && n <= 256) { player._seRange = n; sendMessage(player, theme.line('StorageESP', `§7range §f${n}m`)) }
-        else sendMessage(player, theme.error('range 10-256'))
+        if (n >= 10 && n <= MAX_RANGE) { player._seRange = n; sendMessage(player, theme.line('StorageESP', `range ${n}m`)) }
+        else sendMessage(player, theme.error(`range 10-${MAX_RANGE}`))
       } else if (a === 'list') {
         const lines = [theme.heading('StorageESP Types')]
         for (const t of STORAGE_TYPES) lines.push(`  ${t.color}${t.label}: ${player._seTypes[t.id] ? '§aON' : '§cOFF'}`)
@@ -312,20 +326,32 @@ function applyStorageBlockUpdate (player, params) {
   const rid = coerceRid(params?.block_runtime_id)
   if (!pos || rid == null) return
 
-  const palette = getPalette(player)
-  const paletteMap = ensurePaletteMap(player)
-  const blockName = nameFromRid(rid, palette, paletteMap, player)
+  if (!player._seBlockRid) player._seBlockRid = new Map()
+
   const key = `${Math.floor(pos.x)},${Math.floor(pos.y)},${Math.floor(pos.z)}`
+  const prevRid = player._seBlockRid.get(key)
+  const blockName = resolveBlockName(player, rid)
+
+  if (blockName) setPaletteEntry(player, rid, blockName)
 
   if (isAirAt(player, rid, blockName)) {
     removeEntry(player, key)
+    player._seBlockRid.delete(key)
     return
   }
 
-  if (!player._seEnabled) return
+  if (player._seFound.has(key) && prevRid != null && prevRid !== rid) {
+    const replaced = storageTypeFromBlockName(blockName)
+    if (!replaced) {
+      removeEntry(player, key)
+      player._seBlockRid.delete(key)
+      return
+    }
+  }
 
-  // Lifeboat subchunk batches often ship runtime IDs before names resolve —
-  // never delete chunk-scanned entries on an unknown ID.
+  player._seBlockRid.set(key, rid)
+
+  if (!player._seEnabled) return
   if (!blockName) return
 
   const type = storageTypeFromBlockName(blockName)
@@ -347,6 +373,8 @@ function applyStorageBlockUpdate (player, params) {
     color: type.color,
     glyph: type.glyph
   })
+
+  if (player._seTracersEnabled) updateTracers(player)
 }
 
 function applyStorageSubChunkBlocks (player, params) {
@@ -357,7 +385,7 @@ function applyStorageSubChunkBlocks (player, params) {
   const blocks = [...(params?.blocks || []), ...(params?.extra || [])]
   for (const b of blocks) {
     const rel = b?.position
-    const rid = coerceRid(b?.runtime_id)
+    const rid = coerceRid(b?.runtime_id ?? b?.block_runtime_id ?? b?.id)
     if (!rel || rid == null) continue
     applyStorageBlockUpdate(player, {
       position: {
@@ -377,7 +405,9 @@ function ingestFound (player, key, entry) {
     despawn(player, key)
   }
   player._seFound.set(key, entry)
-  if (player._sePos && dist(player._sePos, entry) <= player._seRange && !player._seMarkers.has(key)) {
+  if (entry.rid != null) player._seBlockRid.set(key, entry.rid)
+  if (player._sePos && dist(player._sePos, entry) <= player._seRange) {
+    if (player._seMarkers.has(key)) despawn(player, key)
     spawnMarker(player, key, entry)
   }
   if (!had && player._seFound.size > 3000) {

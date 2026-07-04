@@ -1270,6 +1270,7 @@ module.exports = {
   getOreScanDiagnostics,
   ensureOreScanStats,
   ensurePaletteMap,
+  setPaletteEntry,
   inspectLevelChunk,
   inspectSubchunkPacket,
   inspectUpdateBlock,

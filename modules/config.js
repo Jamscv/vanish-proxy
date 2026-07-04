@@ -40,6 +40,7 @@ const PRESETS = {
       _nofallEnabled: true,
       _tracersEnabled: true,
       _seEnabled: true,
+      _seRange: 256,
       _arraylistEnabled: true
     }
   }
