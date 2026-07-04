@@ -76,7 +76,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v34-paradox-hud-popups'
+const PACK_SCHEMA = 'lifeboat-boost-v35-glyphs-only'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -299,8 +299,7 @@ fs.writeFileSync(
 const manifestBuf = Buffer.from(JSON.stringify(manifest, null, 2), 'utf8')
 const hudBuf = Buffer.from(JSON.stringify(hudScreen, null, 2), 'utf8')
 
-// HUD-only by default — glyph_F8 caused Lifeboat "incompatible pack" / stale cache.
-// Set METEOR_PACK_ESP=1 to bundle ESP glyphs (StorageESP needs them).
+// Pack ships HUD + ESP glyph atlas only (no custom PvP font).
 const entries = [
   { name: 'manifest.json', data: manifestBuf },
   { name: 'ui/hud_screen.json', data: hudBuf }
@@ -310,18 +309,6 @@ const globalVarsPath = path.join(PACK_DIR, 'ui', '_global_variables.json')
 if (fs.existsSync(globalVarsPath)) {
   entries.push({ name: 'ui/_global_variables.json', data: fs.readFileSync(globalVarsPath) })
   console.log('  ✓ bundled ui/_global_variables.json')
-}
-
-const fontPath = path.join(PACK_DIR, 'font', 'default8.png')
-if (fs.existsSync(fontPath)) {
-  entries.push({ name: 'font/default8.png', data: fs.readFileSync(fontPath) })
-  console.log('  ✓ bundled font/default8.png (PvP font — Meteor alignment)')
-}
-
-const fontMetaPath = path.join(PACK_DIR, 'font', 'font_metadata.json')
-if (fs.existsSync(fontMetaPath)) {
-  entries.push({ name: 'font/font_metadata.json', data: fs.readFileSync(fontMetaPath) })
-  console.log('  ✓ bundled font/font_metadata.json (no text shadow)')
 }
 
 const espGlyphPath = path.join(PACK_DIR, 'font', 'glyph_F8.png')
