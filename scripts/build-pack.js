@@ -48,18 +48,28 @@ let cfg = {}
 try { cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) } catch (e) {
   console.warn('[build] config.json not readable, using defaults:', e.message)
 }
-const { hexToMc, hexToNormalizedRgb } = require('../core/colors')
+const { hexToMc, hexToNormalizedRgb, normalizeHex, DEFAULTS: COLOR_DEFAULTS } = require('../core/colors')
 
 const wm = (cfg.theme && cfg.theme.watermark) || {}
 const brand = (cfg.theme && cfg.theme.brand) || 'Paradox Network'
 
-const primaryHex = (cfg.theme && cfg.theme.primary) || '#8A2BE2'
-const secondaryHex = (cfg.theme && cfg.theme.secondary) || '#4F7CFF'
-const primary = hexToMc(primaryHex)
-const secondary = hexToMc(secondaryHex)
+function resolveThemeHex (raw, fallback) {
+  return normalizeHex(raw) ? raw : fallback
+}
+
+function resolveMcColor (raw, fallbackHex) {
+  if (typeof raw === 'string' && raw.startsWith('§')) return raw
+  return hexToMc(resolveThemeHex(raw, fallbackHex))
+}
+
+const primaryHex = resolveThemeHex(cfg.theme?.primary, COLOR_DEFAULTS.primary)
+const secondaryHex = resolveThemeHex(cfg.theme?.secondary, COLOR_DEFAULTS.secondary)
+const primary = resolveMcColor(cfg.theme?.primary, COLOR_DEFAULTS.primary)
+const secondary = resolveMcColor(cfg.theme?.secondary, COLOR_DEFAULTS.secondary)
 const primaryRgb = hexToNormalizedRgb(primaryHex)
 const secondaryRgb = hexToNormalizedRgb(secondaryHex)
-const watermarkText = `${secondary}§lPARADOX NETWORK`
+const proxyColor = primary === secondary ? '§f' : secondary
+const watermarkText = `${primary}§lPARADOX§r ${proxyColor}§lPROXY`
 
 // ── Ensure pack directories exist ────────────────────────────────────────
 fs.mkdirSync(UI_DIR, { recursive: true })
@@ -68,7 +78,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v27-blue-watermark-arraylist'
+const PACK_SCHEMA = 'lifeboat-boost-v27-modern-hud-proxy-wm'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -123,28 +133,65 @@ fs.writeFileSync(
   JSON.stringify(manifest, null, 2)
 )
 
-// ── HUD UI (Silver-proxy layout: watermark y=25, arraylist y=37) ─────────
+// ── HUD UI (modern top-right stack: watermark panel + aligned arraylist) ─
+const HUD_RIGHT = -4
+const HUD_ARRAYLIST_Y = 26
+
 const hudScreen = {
   namespace: 'hud',
 
-  meteor_watermark: {
-    type: 'label',
-    text: watermarkText,
+  meteor_watermark_panel: {
+    type: 'panel',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-2, 25],
-    color: [...secondaryRgb, 1.0],
-    shadow: false,
-    layer: 102
+    offset: [HUD_RIGHT, 6],
+    size: [112, 16],
+    layer: 103,
+    controls: [
+      {
+        wm_bg: {
+          type: 'image',
+          texture: 'textures/ui/White',
+          color: [0.05, 0.05, 0.08, 0.78],
+          size: ['100%', '100%'],
+          anchor_from: 'center',
+          anchor_to: 'center',
+          layer: 1
+        }
+      },
+      {
+        wm_accent: {
+          type: 'image',
+          texture: 'textures/ui/White',
+          color: [...primaryRgb, 1.0],
+          size: ['2px', '100%'],
+          anchor_from: 'right_middle',
+          anchor_to: 'right_middle',
+          layer: 2
+        }
+      },
+      {
+        wm_text: {
+          type: 'label',
+          text: watermarkText,
+          anchor_from: 'right_middle',
+          anchor_to: 'right_middle',
+          offset: [-6, 0],
+          color: [1.0, 1.0, 1.0, 1.0],
+          shadow: true,
+          layer: 3
+        }
+      }
+    ]
   },
 
-  // Top-right module list — proxy pads lines to equal pixel width before send.
+  // Top-right module list — proxy right-pads lines to equal pixel width before send.
   meteor_arraylist: {
     type: 'label',
     text: '#hud_actionbar_text_string',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-2, 37],
+    offset: [HUD_RIGHT, HUD_ARRAYLIST_Y],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: false,
     text_alignment: 'right',
@@ -156,7 +203,7 @@ const hudScreen = {
     type: 'label',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-2, 37],
+    offset: [HUD_RIGHT, HUD_ARRAYLIST_Y],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: false,
     text_alignment: 'right',
@@ -288,7 +335,7 @@ const hudScreen = {
         array_name: 'controls',
         operation: 'insert_front',
         value: [
-          { 'meteor_watermark@hud.meteor_watermark': {} },
+          { 'meteor_watermark_panel@hud.meteor_watermark_panel': {} },
           { 'meteor_arraylist@hud.meteor_arraylist': {} },
           { 'meteor_status_panel@hud.meteor_status_panel': {} }
         ]

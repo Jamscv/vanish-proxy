@@ -1,22 +1,78 @@
 {
   "namespace": "hud",
-  "meteor_watermark": {
-    "type": "label",
-    "text": "§#4F7CFF§lPARADOX NETWORK",
+  "meteor_watermark_panel": {
+    "type": "panel",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -2,
-      25
+      -4,
+      6
     ],
-    "color": [
-      0.30980392156862746,
-      0.48627450980392156,
-      1,
-      1
+    "size": [
+      112,
+      16
     ],
-    "shadow": false,
-    "layer": 102
+    "layer": 103,
+    "controls": [
+      {
+        "wm_bg": {
+          "type": "image",
+          "texture": "textures/ui/White",
+          "color": [
+            0.05,
+            0.05,
+            0.08,
+            0.78
+          ],
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 1
+        }
+      },
+      {
+        "wm_accent": {
+          "type": "image",
+          "texture": "textures/ui/White",
+          "color": [
+            0.5411764705882353,
+            0.16862745098039217,
+            0.8862745098039215,
+            1
+          ],
+          "size": [
+            "2px",
+            "100%"
+          ],
+          "anchor_from": "right_middle",
+          "anchor_to": "right_middle",
+          "layer": 2
+        }
+      },
+      {
+        "wm_text": {
+          "type": "label",
+          "text": "§9§lPARADOX§r §f§lPROXY",
+          "anchor_from": "right_middle",
+          "anchor_to": "right_middle",
+          "offset": [
+            -6,
+            0
+          ],
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "shadow": true,
+          "layer": 3
+        }
+      }
+    ]
   },
   "meteor_arraylist": {
     "type": "label",
@@ -24,8 +80,8 @@
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -2,
-      37
+      -4,
+      26
     ],
     "color": [
       1,
@@ -42,8 +98,8 @@
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -2,
-      37
+      -4,
+      26
     ],
     "color": [
       1,
@@ -243,7 +299,7 @@
         "operation": "insert_front",
         "value": [
           {
-            "meteor_watermark@hud.meteor_watermark": {}
+            "meteor_watermark_panel@hud.meteor_watermark_panel": {}
           },
           {
             "meteor_arraylist@hud.meteor_arraylist": {}

@@ -2,7 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
-const { alignArraylistLines } = require('../core/mc-font-width')
+const { alignLinesRight } = require('../core/mc-font-width')
 
 const MODULE_FLAGS = [
   ['_kaEnabled',  'KillAura'],
@@ -20,7 +20,6 @@ const MODULE_FLAGS = [
   ['_fbEnabled',        'FullBright'],
   ['_modAlertsEnabled', 'ModAlerts'],
   ['_tracersEnabled',   'Tracers'],
-  ['_chestTpEnabled',   'TpChest'],
   ['_tpmineEnabled',    'TpMine'],
   ['_automineEnabled',  'AutoMine'],
   ['_joinAlertEnabled', 'JoinAlerts'],
@@ -33,7 +32,7 @@ const MODULE_FLAGS = [
   ['_flyEnabled', 'Fly'],
   ['_hurtMessagesEnabled', 'HurtMessages'],
   ['_tpEnabled', 'TpAura'],
-  ['_tpChestEnabled', 'TpChest'],
+  ['_chestTpEnabled', 'AutoChest'],
   ['_psEnabled', 'PickaxeSpoof']
 ]
 
@@ -79,8 +78,10 @@ function buildHUD (player) {
   }
 
   if (active.length === 0) return ''
+
+  const phase = ((player._alTick || 0) * 0.035) % 1
   active.sort((a, b) => b.length - a.length)
-  const lines = alignArraylistLines(active, (name) => theme.arraylistLine(name))
+  const lines = alignLinesRight(active.map((name) => theme.arraylistLine(name, '', phase)))
   return lines.join('\n')
 }
 
