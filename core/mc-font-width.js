@@ -29,27 +29,55 @@ function measureText (text) {
   return w
 }
 
-/** Pick a name column width every label can reach with whole-space padding. */
-function arraylistNameColumnWidth (names) {
-  if (!names.length) return 0
-  let maxW = Math.max(...names.map(measureText))
-  for (let i = 0; i < 12; i++) {
-    if (names.every((n) => (maxW - measureText(n)) % 4 === 0)) return maxW
-    maxW++
+/** Gap filler between name and suffix — spaces + dark 2px ticks for exact width. */
+function padGapPixels (pixels) {
+  let left = Math.max(0, pixels)
+  let out = ''
+  while (left >= 4) {
+    out += ' '
+    left -= 4
   }
-  return maxW
+  if (left >= 3) {
+    out += '§8\'§f'
+    left -= 3
+  }
+  if (left >= 2) {
+    out += '§8:§f'
+    left -= 2
+  }
+  return out
 }
 
 /**
- * Meteor-style arraylist alignment: fixed name column, suffix bars share one edge.
- * formatLine(name, padSpaces) should return the full formatted line.
+ * Meteor-style arraylist alignment: pad between name and suffix so every ▌ lines up.
+ * formatLine(name, gapText) should return the full formatted line.
  */
+function lineTotalWidth (name, gap) {
+  return measureText(name) + measureText(gap) + 2
+}
+
 function alignArraylistLines (names, formatLine) {
   if (!names.length) return []
-  const colW = arraylistNameColumnWidth(names)
-  return names.map((name) => {
-    const pad = (colW - measureText(name)) / 4
-    return formatLine(name, pad)
+  const colW = Math.max(...names.map(measureText))
+  const rows = names.map((name) => ({
+    name,
+    gap: padGapPixels(colW - measureText(name))
+  }))
+
+  let target = Math.max(...rows.map((r) => lineTotalWidth(r.name, r.gap)))
+  for (let guard = 0; guard < 16; guard++) {
+    const ok = rows.every((r) => {
+      const deficit = target - lineTotalWidth(r.name, r.gap)
+      return deficit === 0 || deficit >= 2
+    })
+    if (ok) break
+    target++
+  }
+
+  return rows.map((r) => {
+    const deficit = target - lineTotalWidth(r.name, r.gap)
+    const gap = deficit > 0 ? r.gap + padGapPixels(deficit) : r.gap
+    return formatLine(r.name, gap)
   })
 }
 
@@ -72,7 +100,7 @@ function alignLinesRight (lines) {
 
 module.exports = {
   measureText,
-  arraylistNameColumnWidth,
+  padGapPixels,
   alignArraylistLines,
   alignLinesRight
 }

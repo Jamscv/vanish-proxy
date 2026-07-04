@@ -78,9 +78,8 @@ const theme = {
     return `${this.disabledColor}${text}`
   },
 
-  arraylistLine (name, padSpaces = 0) {
-    const pad = padSpaces > 0 ? ' '.repeat(padSpaces) : ''
-    return `§f${pad}${name}${this.secondary}▌`
+  arraylistLine (name, gapText = '') {
+    return `§f${name}${gapText}${this.secondary}▌`
   },
 
   format (str, vars = {}) {
