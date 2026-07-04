@@ -2,6 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
+const { alignLinesRight } = require('../core/mc-font-width')
 
 
 const MODULE_FLAGS = [
@@ -80,7 +81,8 @@ function buildHUD (player) {
   if (active.length === 0) return ''
 
   active.sort((a, b) => b.length - a.length)
-  return active.map((name) => theme.arraylistLine(name)).join('\n')
+  const lines = alignLinesRight(active.map((name) => theme.arraylistLine(name)))
+  return lines.join('\n')
 }
 
 function refreshArraylist (player, force = false) {

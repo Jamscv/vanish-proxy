@@ -2,12 +2,12 @@
   "namespace": "hud",
   "meteor_watermark": {
     "type": "label",
-    "text": "§9§lPARADOX§r §f§lPROXY",
+    "text": "§9§lPARADOX§r §f§lNETWORK",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
       -2,
-      2
+      25
     ],
     "color": [
       1,
@@ -18,13 +18,14 @@
     "shadow": true,
     "layer": 102
   },
-  "hud_actionbar_text": {
+  "meteor_arraylist": {
     "type": "label",
+    "text": "#hud_actionbar_text_string",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -2,
-      14
+      -4,
+      37
     ],
     "color": [
       1,
@@ -33,7 +34,24 @@
       1
     ],
     "shadow": true,
-    "alpha": 1,
+    "layer": 101
+  },
+  "hud_actionbar_text": {
+    "type": "label",
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
+    "offset": [
+      -4,
+      37
+    ],
+    "color": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "shadow": true,
+    "alpha": 0,
     "layer": 100
   },
   "hud_actionbar_text_area": {
@@ -224,6 +242,9 @@
         "value": [
           {
             "meteor_watermark@hud.meteor_watermark": {}
+          },
+          {
+            "meteor_arraylist@hud.meteor_arraylist": {}
           },
           {
             "meteor_status_panel@hud.meteor_status_panel": {}
