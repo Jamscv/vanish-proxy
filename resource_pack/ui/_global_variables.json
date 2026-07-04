@@ -6,31 +6,31 @@
   "$actionbar_text_shadow": false,
   "$hud_actionbar_text_shadow": false,
 
-  "_meteor_purple": [0.42, 0.18, 0.78, 1],
-  "_meteor_purple_dim": [0.30, 0.12, 0.55, 0.95],
-  "_meteor_pink":   [0.78, 0.32, 0.95, 1],
-  "_meteor_dark":   [0.06, 0.04, 0.10, 0.95],
-  "_meteor_panel":  [0.10, 0.06, 0.18, 0.95],
+  "_paradox_primary": [0.54, 0.17, 0.89, 1],
+  "_paradox_primary_dim": [0.30, 0.12, 0.55, 0.95],
+  "_paradox_secondary": [0.31, 0.49, 1.0, 1],
+  "_paradox_dark": [0.04, 0.03, 0.07, 0.95],
+  "_paradox_panel": [0.08, 0.05, 0.14, 0.95],
 
-  "$body_dialog_color":             [0.06, 0.04, 0.10, 0.95],
-  "$dialog_background_default_color": [0.06, 0.04, 0.10, 0.95],
-  "$default_dialog_color":          [0.10, 0.06, 0.18, 0.95],
+  "$body_dialog_color": [0.04, 0.03, 0.07, 0.95],
+  "$dialog_background_default_color": [0.04, 0.03, 0.07, 0.95],
+  "$default_dialog_color": [0.08, 0.05, 0.14, 0.95],
 
-  "$button_default_color":          [0.10, 0.06, 0.18, 0.95],
-  "$button_hover_color":            [0.30, 0.12, 0.55, 0.95],
-  "$button_pressed_color":          [0.42, 0.18, 0.78, 1],
+  "$button_default_color": [0.08, 0.05, 0.14, 0.95],
+  "$button_hover_color": [0.30, 0.12, 0.55, 0.95],
+  "$button_pressed_color": [0.54, 0.17, 0.89, 1],
 
-  "$button_default_dark_color":     [0.10, 0.06, 0.18, 0.95],
-  "$button_hover_dark_color":       [0.30, 0.12, 0.55, 0.95],
-  "$button_pressed_dark_color":     [0.42, 0.18, 0.78, 1],
+  "$button_default_dark_color": [0.08, 0.05, 0.14, 0.95],
+  "$button_hover_dark_color": [0.30, 0.12, 0.55, 0.95],
+  "$button_pressed_dark_color": [0.54, 0.17, 0.89, 1],
 
-  "$light_button_default_color":    [0.30, 0.12, 0.55, 1],
-  "$light_button_hover_color":      [0.42, 0.18, 0.78, 1],
-  "$light_button_pressed_color":    [0.78, 0.32, 0.95, 1],
+  "$light_button_default_color": [0.30, 0.12, 0.55, 1],
+  "$light_button_hover_color": [0.54, 0.17, 0.89, 1],
+  "$light_button_pressed_color": [0.78, 0.32, 0.95, 1],
 
-  "$button_text_color":             [1.0, 1.0, 1.0, 1],
-  "$button_text_hover_color":       [1.0, 1.0, 1.0, 1],
+  "$button_text_color": [1.0, 1.0, 1.0, 1],
+  "$button_text_hover_color": [1.0, 1.0, 1.0, 1],
 
-  "$dialog_outline_color":          [0.42, 0.18, 0.78, 1],
-  "$generic_dialog_close_button_color": [0.42, 0.18, 0.78, 1]
+  "$dialog_outline_color": [0.54, 0.17, 0.89, 1],
+  "$generic_dialog_close_button_color": [0.54, 0.17, 0.89, 1]
 }

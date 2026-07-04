@@ -7,7 +7,7 @@ function lerp (a, b, t) {
 }
 
 function movementActive (player) {
-  return !!(player._flyFlying || player._cflyFlying ||
+  return !!(player._flyFlying || player._cflyFlying || player._noclipFlying ||
     player._surfaceTpPhase === 'flying' ||
     (player._automineEnabled && (player._amPhase === 'flying' || player._amPhase === 'pickup')) ||
     (player._tpmineEnabled && player._tpminePhase === 'flying'))
@@ -37,17 +37,57 @@ function refreshCflyAbilities (player) {
           attack_players: true, attack_mobs: true, operator_commands: true,
           teleport: true, invulnerable: true, flying: true, may_fly: true,
           instant_build: true, lightning: true, fly_speed: true, walk_speed: true,
-          muted: true, world_builder: true, no_clip: true, privileged_builder: true
+          muted: true, world_builder: true, no_clip: false, privileged_builder: true,
+          vertical_fly_speed: true
         },
         enabled: {
           build: true, mine: true, doors_and_switches: true, open_containers: true,
           attack_players: true, attack_mobs: true, operator_commands: false,
           teleport: false, invulnerable: false, flying: true, may_fly: true,
           instant_build: false, lightning: false, fly_speed: true, walk_speed: true,
-          muted: false, world_builder: false, no_clip: true, privileged_builder: false
+          vertical_fly_speed: true,
+          muted: false, world_builder: false, no_clip: false, privileged_builder: false
         },
         fly_speed: speed * 0.05,
         vertical_fly_speed: Math.min(1.0, speed * 0.17),
+        walk_speed: 0.10000000149011612
+      }]
+    })
+  } catch (_) {}
+}
+
+function refreshNoclipAbilities (player) {
+  if (!player._noclipFlying) return
+  const rid = player._runtimeId || player._disablerRid
+  if (!rid) return
+  const speed = player._noclipSpeed || 6
+  const verticalN = player._noclipVerticalSpeed ?? 6
+  const verticalFlySpeed = Math.max(0.05, Math.min(1.0, verticalN * 0.17))
+  try {
+    player.queue('update_abilities', {
+      entity_unique_id: BigInt(rid),
+      permission_level: 'member',
+      command_permission: 'normal',
+      abilities: [{
+        type: 'base',
+        allowed: {
+          build: true, mine: true, doors_and_switches: true, open_containers: true,
+          attack_players: true, attack_mobs: true, operator_commands: true,
+          teleport: true, invulnerable: true, flying: true, may_fly: true,
+          instant_build: true, lightning: true, fly_speed: true, walk_speed: true,
+          muted: true, world_builder: true, no_clip: true, privileged_builder: true,
+          vertical_fly_speed: true
+        },
+        enabled: {
+          build: true, mine: true, doors_and_switches: true, open_containers: true,
+          attack_players: true, attack_mobs: true, operator_commands: false,
+          teleport: false, invulnerable: false, flying: true, may_fly: true,
+          instant_build: false, lightning: false, fly_speed: true, walk_speed: true,
+          vertical_fly_speed: true,
+          muted: false, world_builder: false, no_clip: true, privileged_builder: false
+        },
+        fly_speed: speed * 0.05,
+        vertical_fly_speed: verticalFlySpeed,
         walk_speed: 0.10000000149011612
       }]
     })
@@ -141,7 +181,9 @@ module.exports = {
       if (movementActive(player)) {
         player._disablerWasFlying = true
         player._disablerAbilitiesTick++
-        if (player._disablerAbilitiesTick % 2 === 0) {
+        if (player._noclipFlying) {
+          refreshNoclipAbilities(player)
+        } else if (player._cflyFlying && player._disablerAbilitiesTick % 2 === 0) {
           refreshCflyAbilities(player)
         }
       } else if (player._disablerWasFlying) {

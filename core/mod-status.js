@@ -5,15 +5,15 @@
 
 const theme = require('./theme')
 
-const PANEL_MARKER = 'Paradox'
-const TIP_SHOW_TOKEN = 'Paradox ·'
+const PANEL_MARKER = 'PARADOX'
+const TIP_SHOW_TOKEN = 'PARADOX NETWORK'
 const TIP_HIDE_TEXT = '§r§f'
 const PULSE_MS = 3500
 const KILLAURA_PULSE_MS = 1200
 
 function formatHudText (line) {
   if (!line) return null
-  return `${theme.primary}§l${PANEL_MARKER}§r\n${theme.secondary}${line}`
+  return `${theme.primary}§l${PANEL_MARKER}§r ${theme.secondary}§lNETWORK§r\n§7${line}`
 }
 
 function sanitizePopupLine (line) {
@@ -30,7 +30,7 @@ function sanitizePopupLine (line) {
 function formatTipText (line) {
   const clean = sanitizePopupLine(line)
   if (!clean) return null
-  return `${theme.primary}§l${TIP_SHOW_TOKEN}§r ${theme.secondary}${clean}`
+  return `${theme.primary}§lPARADOX§r ${theme.secondary}§lNETWORK§r\n§f${clean}`
 }
 
 function schedulePulseExpiry (player) {
@@ -96,6 +96,7 @@ function buildHudText (player) {
 function isOurHudMessage (msg) {
   return typeof msg === 'string' && (
     msg.includes(TIP_SHOW_TOKEN) ||
+    msg.includes('PARADOX') ||
     msg.includes(PANEL_MARKER) ||
     msg.includes('ores in cluster') ||
     msg.includes('teleporting') ||

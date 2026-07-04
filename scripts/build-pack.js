@@ -76,7 +76,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v33-storageesp-glyphs'
+const PACK_SCHEMA = 'lifeboat-boost-v34-paradox-hud-popups'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -131,27 +131,27 @@ fs.writeFileSync(
   JSON.stringify(manifest, null, 2)
 )
 
-// ── HUD UI (Boost/Meteor Lifeboat clone: watermark y=25, arraylist y=37) ─
+// ── HUD UI (watermark y=25, arraylist y=37, flush-right x=0) ─────────────
 const hudScreen = {
   namespace: 'hud',
 
-  meteor_watermark: {
+  paradox_watermark: {
     type: 'label',
     text: watermarkText,
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-2, 25],
+    offset: [0, 25],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: true,
     layer: 102
   },
 
-  meteor_arraylist: {
+  paradox_arraylist: {
     type: 'label',
     text: '#hud_actionbar_text_string',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-4, 37],
+    offset: [0, 37],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: true,
     layer: 101
@@ -161,7 +161,7 @@ const hudScreen = {
     type: 'label',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-4, 37],
+    offset: [0, 37],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: true,
     alpha: 0.0,
@@ -194,30 +194,29 @@ const hudScreen = {
     controls: []
   },
 
-  // Bottom-right status popup (ModStatus feeds #tip_text via text/tip packets).
-  // Blue border + semi-transparent gray fill (Paradox brand).
-  meteor_status_panel: {
+  // Bottom-right Paradox status popup (mod-status feeds #tip_text via tip packets).
+  paradox_status_panel: {
     type: 'panel',
     anchor_from: 'bottom_right',
     anchor_to: 'bottom_right',
-    offset: [0, 0],
-    size: [158, 38],
+    offset: [-6, -6],
+    size: [188, 52],
     layer: 110,
     bindings: [
       { binding_name: '#tip_text', binding_type: 'global' },
       {
         binding_type: 'view',
-        source_property_name: "(not ((#tip_text - 'Paradox ·') = #tip_text))",
+        source_property_name: "(not ((#tip_text - 'PARADOX') = #tip_text))",
         target_property_name: '#visible'
       }
     ],
     controls: [
       {
-        meteor_status_bg: {
+        paradox_status_bg: {
           type: 'image',
           texture: 'textures/ui/White',
-          color: [0.06, 0.06, 0.08, 1.0],
-          alpha: 0.42,
+          color: [0.04, 0.03, 0.07, 1.0],
+          alpha: 0.72,
           size: ['100%', '100%'],
           anchor_from: 'center',
           anchor_to: 'center',
@@ -225,58 +224,48 @@ const hudScreen = {
         }
       },
       {
-        meteor_status_border_top: {
+        paradox_status_accent: {
           type: 'image',
           texture: 'textures/ui/White',
           color: [...primaryRgb, 1.0],
-          size: ['100%', '2px'],
+          size: ['4px', '100%'],
+          anchor_from: 'left_middle',
+          anchor_to: 'left_middle',
+          layer: 2
+        }
+      },
+      {
+        paradox_status_header_bar: {
+          type: 'image',
+          texture: 'textures/ui/White',
+          color: [...primaryRgb, 0.35],
+          size: ['100%', '1px'],
+          anchor_from: 'top_middle',
+          anchor_to: 'top_middle',
+          offset: [0, 18],
+          layer: 2
+        }
+      },
+      {
+        paradox_status_glow: {
+          type: 'image',
+          texture: 'textures/ui/White',
+          color: [...secondaryRgb, 0.18],
+          size: ['100%', '3px'],
           anchor_from: 'top_middle',
           anchor_to: 'top_middle',
           layer: 2
         }
       },
       {
-        meteor_status_border_bottom: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [...primaryRgb, 1.0],
-          size: ['100%', '2px'],
-          anchor_from: 'bottom_middle',
-          anchor_to: 'bottom_middle',
-          layer: 2
-        }
-      },
-      {
-        meteor_status_border_left: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [...primaryRgb, 1.0],
-          size: ['2px', '100%'],
-          anchor_from: 'left_middle',
-          anchor_to: 'left_middle',
-          layer: 2
-        }
-      },
-      {
-        meteor_status_border_right: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [...primaryRgb, 1.0],
-          size: ['2px', '100%'],
-          anchor_from: 'right_middle',
-          anchor_to: 'right_middle',
-          layer: 2
-        }
-      },
-      {
-        meteor_status_text: {
+        paradox_status_text: {
           type: 'label',
           text: '#tip_text',
-          anchor_from: 'left_middle',
-          anchor_to: 'left_middle',
-          offset: [7, 0],
-          color: [...secondaryRgb, 1.0],
-          shadow: true,
+          anchor_from: 'top_left',
+          anchor_to: 'top_left',
+          offset: [10, 5],
+          color: [1.0, 1.0, 1.0, 1.0],
+          shadow: false,
           layer: 3,
           bindings: [
             { binding_name: '#tip_text', binding_type: 'global' }
@@ -292,9 +281,9 @@ const hudScreen = {
         array_name: 'controls',
         operation: 'insert_front',
         value: [
-          { 'meteor_watermark@hud.meteor_watermark': {} },
-          { 'meteor_arraylist@hud.meteor_arraylist': {} },
-          { 'meteor_status_panel@hud.meteor_status_panel': {} }
+          { 'paradox_watermark@hud.paradox_watermark': {} },
+          { 'paradox_arraylist@hud.paradox_arraylist': {} },
+          { 'paradox_status_panel@hud.paradox_status_panel': {} }
         ]
       }
     ]

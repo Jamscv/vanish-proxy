@@ -1,12 +1,12 @@
 {
   "namespace": "hud",
-  "meteor_watermark": {
+  "paradox_watermark": {
     "type": "label",
     "text": "§9§lPARADOX§r §f§lNETWORK",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -2,
+      0,
       25
     ],
     "color": [
@@ -18,13 +18,13 @@
     "shadow": true,
     "layer": 102
   },
-  "meteor_arraylist": {
+  "paradox_arraylist": {
     "type": "label",
     "text": "#hud_actionbar_text_string",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -4,
+      0,
       37
     ],
     "color": [
@@ -41,7 +41,7 @@
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -4,
+      0,
       37
     ],
     "color": [
@@ -85,17 +85,17 @@
     "ignored": true,
     "controls": []
   },
-  "meteor_status_panel": {
+  "paradox_status_panel": {
     "type": "panel",
     "anchor_from": "bottom_right",
     "anchor_to": "bottom_right",
     "offset": [
-      0,
-      0
+      -6,
+      -6
     ],
     "size": [
-      158,
-      38
+      188,
+      52
     ],
     "layer": 110,
     "bindings": [
@@ -105,22 +105,22 @@
       },
       {
         "binding_type": "view",
-        "source_property_name": "(not ((#tip_text - 'Paradox ·') = #tip_text))",
+        "source_property_name": "(not ((#tip_text - 'PARADOX') = #tip_text))",
         "target_property_name": "#visible"
       }
     ],
     "controls": [
       {
-        "meteor_status_bg": {
+        "paradox_status_bg": {
           "type": "image",
           "texture": "textures/ui/White",
           "color": [
-            0.06,
-            0.06,
-            0.08,
+            0.04,
+            0.03,
+            0.07,
             1
           ],
-          "alpha": 0.42,
+          "alpha": 0.72,
           "size": [
             "100%",
             "100%"
@@ -131,7 +131,7 @@
         }
       },
       {
-        "meteor_status_border_top": {
+        "paradox_status_accent": {
           "type": "image",
           "texture": "textures/ui/White",
           "color": [
@@ -141,8 +141,50 @@
             1
           ],
           "size": [
+            "4px",
+            "100%"
+          ],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "layer": 2
+        }
+      },
+      {
+        "paradox_status_header_bar": {
+          "type": "image",
+          "texture": "textures/ui/White",
+          "color": [
+            0.5411764705882353,
+            0.16862745098039217,
+            0.8862745098039215,
+            0.35
+          ],
+          "size": [
             "100%",
-            "2px"
+            "1px"
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            18
+          ],
+          "layer": 2
+        }
+      },
+      {
+        "paradox_status_glow": {
+          "type": "image",
+          "texture": "textures/ui/White",
+          "color": [
+            0.30980392156862746,
+            0.48627450980392156,
+            1,
+            0.18
+          ],
+          "size": [
+            "100%",
+            "3px"
           ],
           "anchor_from": "top_middle",
           "anchor_to": "top_middle",
@@ -150,79 +192,22 @@
         }
       },
       {
-        "meteor_status_border_bottom": {
-          "type": "image",
-          "texture": "textures/ui/White",
-          "color": [
-            0.5411764705882353,
-            0.16862745098039217,
-            0.8862745098039215,
-            1
-          ],
-          "size": [
-            "100%",
-            "2px"
-          ],
-          "anchor_from": "bottom_middle",
-          "anchor_to": "bottom_middle",
-          "layer": 2
-        }
-      },
-      {
-        "meteor_status_border_left": {
-          "type": "image",
-          "texture": "textures/ui/White",
-          "color": [
-            0.5411764705882353,
-            0.16862745098039217,
-            0.8862745098039215,
-            1
-          ],
-          "size": [
-            "2px",
-            "100%"
-          ],
-          "anchor_from": "left_middle",
-          "anchor_to": "left_middle",
-          "layer": 2
-        }
-      },
-      {
-        "meteor_status_border_right": {
-          "type": "image",
-          "texture": "textures/ui/White",
-          "color": [
-            0.5411764705882353,
-            0.16862745098039217,
-            0.8862745098039215,
-            1
-          ],
-          "size": [
-            "2px",
-            "100%"
-          ],
-          "anchor_from": "right_middle",
-          "anchor_to": "right_middle",
-          "layer": 2
-        }
-      },
-      {
-        "meteor_status_text": {
+        "paradox_status_text": {
           "type": "label",
           "text": "#tip_text",
-          "anchor_from": "left_middle",
-          "anchor_to": "left_middle",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
           "offset": [
-            7,
-            0
+            10,
+            5
           ],
           "color": [
-            0.30980392156862746,
-            0.48627450980392156,
+            1,
+            1,
             1,
             1
           ],
-          "shadow": true,
+          "shadow": false,
           "layer": 3,
           "bindings": [
             {
@@ -241,13 +226,13 @@
         "operation": "insert_front",
         "value": [
           {
-            "meteor_watermark@hud.meteor_watermark": {}
+            "paradox_watermark@hud.paradox_watermark": {}
           },
           {
-            "meteor_arraylist@hud.meteor_arraylist": {}
+            "paradox_arraylist@hud.paradox_arraylist": {}
           },
           {
-            "meteor_status_panel@hud.meteor_status_panel": {}
+            "paradox_status_panel@hud.paradox_status_panel": {}
           }
         ]
       }

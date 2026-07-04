@@ -109,14 +109,16 @@ function sendAbilities (player, flying) {
           attack_players: true, attack_mobs: true, operator_commands: true,
           teleport: true, invulnerable: true, flying: true, may_fly: true,
           instant_build: true, lightning: true, fly_speed: true, walk_speed: true,
-          muted: true, world_builder: true, no_clip: true, privileged_builder: true
+          muted: true, world_builder: true, no_clip: false, privileged_builder: true,
+          vertical_fly_speed: true
         },
         enabled: {
           build: true, mine: true, doors_and_switches: true, open_containers: true,
           attack_players: true, attack_mobs: true, operator_commands: false,
           teleport: false, invulnerable: false, flying: flying, may_fly: true,
           instant_build: false, lightning: false, fly_speed: true, walk_speed: true,
-          muted: false, world_builder: false, no_clip: flying, privileged_builder: false
+          vertical_fly_speed: flying,
+          muted: false, world_builder: false, no_clip: false, privileged_builder: false
         },
         fly_speed: flySpeed,
         vertical_fly_speed: verticalFlySpeed,
