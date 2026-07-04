@@ -79,7 +79,7 @@ const theme = {
   },
 
   arraylistLine (name) {
-    return `§f${name}${this.secondary}▌`
+    return `§f§l${name}§r${this.secondary}▌`
   },
 
   format (str, vars = {}) {

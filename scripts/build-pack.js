@@ -78,7 +78,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v30-meteor-hud-layout'
+const PACK_SCHEMA = 'lifeboat-boost-v31-meteor-actionbar-hud'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -133,7 +133,7 @@ fs.writeFileSync(
   JSON.stringify(manifest, null, 2)
 )
 
-// ── HUD UI (Meteor layout: watermark y=25, arraylist y=37) ───────────────
+// ── HUD UI (real Meteor layout: watermark y=2, action bar y=14 top-right) ─
 const hudScreen = {
   namespace: 'hud',
 
@@ -142,31 +142,20 @@ const hudScreen = {
     text: watermarkText,
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-2, 25],
+    offset: [-2, 2],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: true,
     layer: 102
-  },
-
-  meteor_arraylist: {
-    type: 'label',
-    text: '#hud_actionbar_text_string',
-    anchor_from: 'top_right',
-    anchor_to: 'top_right',
-    offset: [-4, 37],
-    color: [1.0, 1.0, 1.0, 1.0],
-    shadow: true,
-    layer: 101
   },
 
   hud_actionbar_text: {
     type: 'label',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [-4, 37],
+    offset: [-2, 14],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: true,
-    alpha: 0.0,
+    alpha: 1.0,
     layer: 100
   },
 
@@ -295,7 +284,6 @@ const hudScreen = {
         operation: 'insert_front',
         value: [
           { 'meteor_watermark@hud.meteor_watermark': {} },
-          { 'meteor_arraylist@hud.meteor_arraylist': {} },
           { 'meteor_status_panel@hud.meteor_status_panel': {} }
         ]
       }
