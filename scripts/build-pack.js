@@ -78,7 +78,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v28-clean-proxy-hud'
+const PACK_SCHEMA = 'lifeboat-boost-v29-arraylist-right-align'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -152,7 +152,7 @@ const hudScreen = {
     layer: 102
   },
 
-  // Top-right module list — proxy right-pads lines to equal pixel width before send.
+  // Top-right module list — proxy pads gap before suffix so bars share one right edge.
   meteor_arraylist: {
     type: 'label',
     text: '#hud_actionbar_text_string',
@@ -161,7 +161,6 @@ const hudScreen = {
     offset: [HUD_RIGHT, HUD_ARRAYLIST_Y],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: false,
-    text_alignment: 'right',
     layer: 101
   },
 
@@ -173,7 +172,6 @@ const hudScreen = {
     offset: [HUD_RIGHT, HUD_ARRAYLIST_Y],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: false,
-    text_alignment: 'right',
     alpha: 0.0,
     layer: 100
   },

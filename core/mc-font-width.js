@@ -14,7 +14,8 @@ const WIDTH = {
   'h': 6, 'i': 2, 'j': 6, 'k': 5, 'l': 3, 'm': 6, 'n': 6, 'o': 6,
   'p': 6, 'q': 6, 'r': 6, 's': 6, 't': 4, 'u': 6, 'v': 6, 'w': 6,
   'x': 6, 'y': 6, 'z': 6, '{': 5, '|': 2, '}': 5, '~': 7,
-  '▌': 2
+  '▌': 2,
+  '·': 2
 }
 
 const SUFFIX_WIDTH = 2
@@ -31,21 +32,60 @@ function measureText (text) {
   return w
 }
 
-function padGap (targetWidth, currentWidth) {
-  let pad = ''
-  let w = currentWidth
-  while (w + 4 <= targetWidth) {
-    pad += ' '
-    w += 4
+/** Gap filler between name and suffix (Lifeboat trims spaces — use dark narrow ticks). */
+function padGapPixels (pixels) {
+  let left = Math.max(0, pixels)
+  let out = ''
+  while (left >= 6) {
+    out += '§8···§f'
+    left -= 6
   }
-  return pad
+  if (left >= 4) {
+    out += '§8··§f'
+    left -= 4
+  }
+  if (left >= 3) {
+    out += '§8\'§f'
+    left -= 3
+  }
+  if (left >= 2) {
+    out += '§8:§f'
+    left -= 2
+  }
+  return out
 }
 
-/** Pad after each name so every suffix bar shares the same right edge. */
+function lineTotalWidth (name, gap) {
+  return measureText(name) + measureText(gap) + SUFFIX_WIDTH
+}
+
+/**
+ * Pad between name and suffix so every ▌ shares the same right edge.
+ * formatLine(name, gapText) should return the full formatted line.
+ */
 function alignArraylistLines (names, formatLine) {
   if (!names.length) return []
-  const maxNameW = Math.max(...names.map((name) => measureText(name)))
-  return names.map((name) => formatLine(name, padGap(maxNameW, measureText(name))))
+  const colW = Math.max(...names.map(measureText))
+  const rows = names.map((name) => ({
+    name,
+    gap: padGapPixels(colW - measureText(name))
+  }))
+
+  let target = Math.max(...rows.map((r) => lineTotalWidth(r.name, r.gap)))
+  for (let guard = 0; guard < 16; guard++) {
+    const ok = rows.every((r) => {
+      const deficit = target - lineTotalWidth(r.name, r.gap)
+      return deficit === 0 || deficit >= 2
+    })
+    if (ok) break
+    target++
+  }
+
+  return rows.map((r) => {
+    const deficit = target - lineTotalWidth(r.name, r.gap)
+    const gap = deficit > 0 ? r.gap + padGapPixels(deficit) : r.gap
+    return formatLine(r.name, gap)
+  })
 }
 
 function padLineToWidth (line, targetWidth) {
@@ -67,6 +107,7 @@ function alignLinesRight (lines) {
 
 module.exports = {
   measureText,
+  padGapPixels,
   alignArraylistLines,
   alignLinesRight,
   SUFFIX_WIDTH

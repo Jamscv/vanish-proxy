@@ -34,7 +34,6 @@
       1
     ],
     "shadow": false,
-    "text_alignment": "right",
     "layer": 101
   },
   "hud_actionbar_text": {
@@ -52,7 +51,6 @@
       1
     ],
     "shadow": false,
-    "text_alignment": "right",
     "alpha": 0,
     "layer": 100
   },
