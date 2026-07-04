@@ -8,7 +8,7 @@
  *     enchanting tables, etc.)
  *   • Chunk palette scan (bookshelves — they're regular blocks, no NBT)
  *
- * Each block gets a 2×2 grid of 4 chunky overlapping colored squares as its
+ * Each block gets one pre-colored glyph square (from glyph_F8.png) as its
  * marker. Per-type colors live in STORAGE_TYPES.
  *
  * .storageesp on / off / <type> [on|off] / range / list / status / clear
@@ -234,11 +234,6 @@ module.exports = {
 
 const NAMETAG_OFFSET_Y = 0.5
 
-/** Glyph from pack + §-colored square fallback for clients without glyph font. */
-function markerNametag (f) {
-  return `${f.glyph}${f.color}§l█`
-}
-
 function spawnMarker (player, key, f) {
   if (player._seMarkers.has(key)) return
   if (!player._sePos) return
@@ -262,7 +257,7 @@ function spawnMarker (player, key, f) {
           affected_by_gravity: false,
           has_collision: false
         } },
-        { key: 'nametag',              type: 'string', value: markerNametag(f) },
+        { key: 'nametag',              type: 'string', value: f.glyph },
         { key: 'scale',                type: 'float',  value: 0.01 },
         { key: 'boundingbox_width',    type: 'float',  value: 0 },
         { key: 'boundingbox_height',   type: 'float',  value: 0 },
