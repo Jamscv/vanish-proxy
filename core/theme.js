@@ -78,8 +78,8 @@ const theme = {
     return `${this.disabledColor}${text}`
   },
 
-  arraylistLine (name) {
-    return `§f${name}${this.secondary}▌`
+  arraylistLine (name, leftPad = '') {
+    return `§f${leftPad}${name}${this.secondary}▌`
   },
 
   format (str, vars = {}) {
