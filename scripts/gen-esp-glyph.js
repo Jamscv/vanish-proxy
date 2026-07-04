@@ -3,8 +3,8 @@
 /**
  * gen-esp-glyph.js — builds resource_pack/font/glyph_F8.png
  *
- * One solid colored square per storage type (U+F800+). Transparent margin
- * around each cell so markers render as a single clean square in-world.
+ * One colored square per storage type (U+F800+): solid fill with a
+ * semi-transparent outline ring and transparent outer margin per cell.
  */
 
 const fs = require('fs')
@@ -16,6 +16,8 @@ const W = CELL * 16
 const H = CELL * 16
 const OUT = path.join(__dirname, '..', 'resource_pack', 'font', 'glyph_F8.png')
 const BORDER = 3
+const OUTLINE = 2
+const OUTLINE_ALPHA = 150
 
 const COLORS = [
   /* F800 */ { name: 'chest',     rgb: [225, 145,  40] },
@@ -63,9 +65,14 @@ function fillCell (idx, r, g, b) {
   const row = Math.floor(idx / 16)
   const x0 = col * CELL
   const y0 = row * CELL
-  for (let y = BORDER; y < CELL - 1 - BORDER; y++) {
-    for (let x = BORDER; x < CELL - 1 - BORDER; x++) {
-      setPx(x0 + x, y0 + y, [r, g, b])
+  const outer = BORDER
+  const outerEnd = CELL - 1 - BORDER
+  const inner = outer + OUTLINE
+  const innerEnd = outerEnd - OUTLINE
+  for (let y = outer; y < outerEnd; y++) {
+    for (let x = outer; x < outerEnd; x++) {
+      const solid = x >= inner && x < innerEnd && y >= inner && y < innerEnd
+      setPx(x0 + x, y0 + y, [r, g, b], solid ? 255 : OUTLINE_ALPHA)
     }
   }
 }

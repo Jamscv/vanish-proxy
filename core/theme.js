@@ -51,31 +51,28 @@ const theme = {
   get label () { return `${this.primary}[Paradox]§r` },
 
   heading (text) {
-    return `${this.highlight}${this.bold}${text}`
+    return String(text)
   },
 
   toggle (moduleName, enabled, extra) {
-    const state = enabled
-      ? `${this.enabledColor}On`
-      : `${this.disabledColor}Off`
-    let line = `${this.highlight}${moduleName} ${this.accent}-> ${state}`
+    const state = enabled ? 'On' : 'Off'
+    let line = `${moduleName} -> ${state}`
     if (extra) line += ` ${String(extra).trim()}`
     return line
   },
 
   line (moduleName, body) {
-    if (!moduleName) return `${this.accent}${body}`
-    return `${this.highlight}${moduleName} ${this.accent}${body}`
+    const text = String(body)
+    if (!moduleName) return text
+    return `${moduleName} ${text}`
   },
 
   status (enabled) {
-    return enabled
-      ? `${this.enabledColor}on`
-      : `${this.disabledColor}off`
+    return enabled ? 'on' : 'off'
   },
 
   error (text) {
-    return `${this.disabledColor}${text}`
+    return String(text)
   },
 
   arraylistLine (name) {

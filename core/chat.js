@@ -6,29 +6,26 @@ function tag () {
   return `${theme.primary}[Paradox]§r`
 }
 
-function softenGray (text) {
-  const primary = theme.primary
-  const secondary = theme.secondary
+function stripFormatting (text) {
   return String(text)
-    .replace(/[━»⚔✓☠🎲✦→]/g, '')
-    .replace(/§#([0-9A-Fa-f]{6})/g, (match) => match)
-    .replace(/§([0-9a-fk-or])/gi, (match, code) => {
-      const c = code.toLowerCase()
-      if (c === 'a' || c === 'c' || c === '7' || c === '8' || c === 'f' || c === 'l' || c === 'r') return match
-      if (match === primary || match === secondary || match === theme.glow) return match
-      return secondary
-    })
+    .replace(/§#([0-9A-Fa-f]{6})/g, '')
+    .replace(/§[0-9a-z]/gi, '')
+    .replace(/§[K-Ok-Or]/g, '')
 }
 
 function formatSystemText (text) {
   if (text == null) return ''
   if (typeof text !== 'string') text = String(text)
-  if (text.includes('[Paradox]')) return softenGray(text)
 
   const lines = text.split('\n')
   return lines.map((line) => {
     if (!line.trim()) return line
-    return `${tag()} ${softenGray(line)}`
+    if (line.includes('[Paradox]')) {
+      const tagEnd = line.indexOf(']§r')
+      if (tagEnd === -1) return stripFormatting(line)
+      return line.slice(0, tagEnd + 3) + stripFormatting(line.slice(tagEnd + 3))
+    }
+    return `${tag()} ${stripFormatting(line)}`
   }).join('\n')
 }
 
