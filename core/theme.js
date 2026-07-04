@@ -1,6 +1,6 @@
 'use strict'
 
-const { hexToMc, gradientText, DEFAULTS: COLOR_DEFAULTS } = require('./colors')
+const { hexToMc, DEFAULTS: COLOR_DEFAULTS } = require('./colors')
 
 let cfg = null
 
@@ -78,11 +78,8 @@ const theme = {
     return `${this.disabledColor}${text}`
   },
 
-  arraylistLine (name, phase = 0) {
-    const primary = t('primary', DEFAULTS.primary)
-    const secondary = t('secondary', DEFAULTS.secondary)
-    const glow = t('glow', DEFAULTS.glow)
-    return gradientText(name, primary, secondary, glow, phase)
+  arraylistLine (name) {
+    return `§f${name}${this.secondary}▌`
   },
 
   format (str, vars = {}) {

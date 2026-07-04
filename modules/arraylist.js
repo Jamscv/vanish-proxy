@@ -80,8 +80,7 @@ function buildHUD (player) {
 
   if (active.length === 0) return ''
   active.sort((a, b) => b.length - a.length)
-  const phase = ((player._alTick || 0) % 48) / 48
-  const lines = alignLinesRight(active.map((n, i) => theme.arraylistLine(n, phase + i * 0.08)))
+  const lines = alignLinesRight(active.map((n) => theme.arraylistLine(n)))
   return lines.join('\n')
 }
 

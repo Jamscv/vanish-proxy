@@ -144,7 +144,7 @@ const hudScreen = {
     anchor_from: 'top_right',
     anchor_to: 'top_right',
     offset: [0, 37],
-    color: [0.12, 0.12, 0.14, 1.0],
+    color: [0.45, 0.45, 0.45, 1.0],
     shadow: true,
     layer: 101
   },
