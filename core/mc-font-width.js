@@ -17,6 +17,8 @@ const WIDTH = {
   '▌': 2
 }
 
+const SUFFIX_WIDTH = 2
+
 function stripFormat (text) {
   return String(text)
     .replace(/§#[0-9A-Fa-f]{6}/g, '')
@@ -29,55 +31,13 @@ function measureText (text) {
   return w
 }
 
-/** Gap filler between name and suffix — spaces + dark 2px ticks for exact width. */
-function padGapPixels (pixels) {
-  let left = Math.max(0, pixels)
-  let out = ''
-  while (left >= 4) {
-    out += ' '
-    left -= 4
-  }
-  if (left >= 3) {
-    out += '§8\'§f'
-    left -= 3
-  }
-  if (left >= 2) {
-    out += '§8:§f'
-    left -= 2
-  }
-  return out
-}
-
-/**
- * Meteor-style arraylist alignment: pad between name and suffix so every ▌ lines up.
- * formatLine(name, gapText) should return the full formatted line.
- */
-function lineTotalWidth (name, gap) {
-  return measureText(name) + measureText(gap) + 2
-}
-
+/** Right-align lines; name sits directly against the suffix bar. */
 function alignArraylistLines (names, formatLine) {
   if (!names.length) return []
-  const colW = Math.max(...names.map(measureText))
-  const rows = names.map((name) => ({
-    name,
-    gap: padGapPixels(colW - measureText(name))
-  }))
-
-  let target = Math.max(...rows.map((r) => lineTotalWidth(r.name, r.gap)))
-  for (let guard = 0; guard < 16; guard++) {
-    const ok = rows.every((r) => {
-      const deficit = target - lineTotalWidth(r.name, r.gap)
-      return deficit === 0 || deficit >= 2
-    })
-    if (ok) break
-    target++
-  }
-
-  return rows.map((r) => {
-    const deficit = target - lineTotalWidth(r.name, r.gap)
-    const gap = deficit > 0 ? r.gap + padGapPixels(deficit) : r.gap
-    return formatLine(r.name, gap)
+  const maxNameW = Math.max(...names.map(measureText))
+  return names.map((name) => {
+    const pad = Math.max(0, Math.floor((maxNameW - measureText(name)) / 4))
+    return formatLine(name, ' '.repeat(pad))
   })
 }
 
@@ -100,7 +60,7 @@ function alignLinesRight (lines) {
 
 module.exports = {
   measureText,
-  padGapPixels,
   alignArraylistLines,
-  alignLinesRight
+  alignLinesRight,
+  SUFFIX_WIDTH
 }
