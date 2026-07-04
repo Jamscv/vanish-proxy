@@ -2,14 +2,23 @@
 
 const theme = require('./theme')
 
+/** Standard § codes only — §# hex colors can force the glyph/custom font in chat. */
+function systemTagColor () {
+  const c = theme.primary
+  if (typeof c === 'string' && /^§[0-9a-f]$/i.test(c)) return c
+  return '§9'
+}
+
 function tag () {
-  return `${theme.primary}[Paradox]§r`
+  return `${systemTagColor()}[Paradox]§r§f`
 }
 
 function stripFormatting (text) {
   return String(text)
+    .replace(/[\uF800-\uF8FF]/g, '')
     .replace(/§#[0-9A-Fa-f]{6}/g, '')
     .replace(/§./g, '')
+    .replace(/§/g, '')
 }
 
 function formatSystemText (text) {
@@ -19,12 +28,12 @@ function formatSystemText (text) {
   const lines = text.split('\n')
   return lines.map((line) => {
     if (!line.trim()) return line
+    let body = line
     if (line.includes('[Paradox]')) {
       const tagEnd = line.indexOf(']§r')
-      if (tagEnd === -1) return stripFormatting(line)
-      return line.slice(0, tagEnd + 3) + stripFormatting(line.slice(tagEnd + 3))
+      body = tagEnd === -1 ? line : line.slice(tagEnd + 3)
     }
-    return `${tag()} ${stripFormatting(line)}`
+    return `${tag()} ${stripFormatting(body).trimStart()}`
   }).join('\n')
 }
 

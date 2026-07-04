@@ -237,5 +237,6 @@ module.exports = {
 }
 
 function sendMsg (p, t) {
-  p.queue('text', { type: 'system', needs_translation: false, category: 0, message: t, xuid: '', platform_chat_id: '', has_filtered_message: false })
+  const { sendSystemChat } = require('../core/chat')
+  sendSystemChat(p, t)
 }

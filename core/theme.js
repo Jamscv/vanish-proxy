@@ -47,18 +47,20 @@ const theme = {
   get disabledColor () { return t('disabledColor', DEFAULTS.disabledColor) },
   get bold () { return t('bold', DEFAULTS.bold) },
   get prefix () { return t('commands.prefix', DEFAULTS.commands.prefix) },
-  get tag () { return `${this.primary}[Paradox]§r` },
-  get label () { return `${this.primary}[Paradox]§r` },
+  get tag () {
+    const c = this.primary
+    const color = (typeof c === 'string' && /^§[0-9a-f]$/i.test(c)) ? c : '§9'
+    return `${color}[Paradox]§r§f`
+  },
+  get label () { return this.tag },
 
   heading (text) {
     return String(text)
   },
 
-  toggle (moduleName, enabled, extra) {
+  toggle (moduleName, enabled) {
     const state = enabled ? 'On' : 'Off'
-    let line = `${moduleName} -> ${state}`
-    if (extra) line += ` ${String(extra).trim()}`
-    return line
+    return `${moduleName} -> ${state}`
   },
 
   line (moduleName, body) {

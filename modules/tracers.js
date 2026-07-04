@@ -67,7 +67,7 @@ module.exports = {
 
       if (a === 'on') {
         player._tracersEnabled = true
-        sendMessage(player, theme.toggle('Tracers', true, `— ${player._tracersRange}m`))
+        sendMessage(player, theme.toggle('Tracers', true))
       } else if (a === 'off') {
         player._tracersEnabled = false
         clearAll(player)

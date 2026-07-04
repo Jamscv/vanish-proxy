@@ -191,7 +191,7 @@ module.exports = {
       const a = (args[0] || '').toLowerCase()
       if (a === 'on') {
         player._seEnabled = true
-        sendMessage(player, theme.toggle('StorageESP', true, `— range ${player._seRange}m`))
+        sendMessage(player, theme.toggle('StorageESP', true))
       } else if (a === 'off') {
         player._seEnabled = false
         despawnAll(player); clearAllTracers(player); player._seFound.clear()

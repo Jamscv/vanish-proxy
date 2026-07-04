@@ -79,7 +79,7 @@ module.exports = {
         }
       }
 
-      sendMessage(player, theme.toggle('PickaxeSpoof', player._psEnabled) + (player._psEnabled ? ` §7(Slot ${player._psSlot + 1})` : ''))
+      sendMessage(player, theme.toggle('PickaxeSpoof', player._psEnabled))
     }, {
       slot: {
         type: 'enum',

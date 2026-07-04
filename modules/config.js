@@ -137,20 +137,20 @@ module.exports = {
       const arg = (args[0] || '').toLowerCase()
       if (arg === 'save') {
         save(player)
-        sendMessage(player, theme.toggle('Config', true, 'saved'))
+        sendMessage(player, theme.line('Config', 'saved'))
       } else if (arg === 'load') {
         const presetName = (args[1] || '').toLowerCase()
         if (presetName) {
           const result = applyPreset(player, presetName)
           if (result) {
-            sendMessage(player, theme.toggle('Config', true, `${result.label}: ${result.applied.join(', ')}`))
+            sendMessage(player, theme.line('Config', `${result.label}: ${result.applied.join(', ')}`))
           } else if (load(player)) {
-            sendMessage(player, theme.toggle('Config', true, 'loaded'))
+            sendMessage(player, theme.line('Config', 'loaded'))
           } else {
             sendMessage(player, theme.error(`No preset or save: ${presetName}`))
           }
         } else if (load(player)) {
-          sendMessage(player, theme.toggle('Config', true, 'loaded'))
+          sendMessage(player, theme.line('Config', 'loaded'))
         } else {
           sendMessage(player, theme.error('No saved config'))
         }

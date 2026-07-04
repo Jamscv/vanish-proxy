@@ -1,28 +1,22 @@
 'use strict'
 
+
 const path = require('path')
 const fs = require('fs')
 const nbt = require('prismarine-nbt')
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
+const { usageAllBlocks } = require('../core/command-enums')
+const { syncPlayerRids } = require('../core/player-rid')
+const { ensureTracker, registerOreConsumer } = require('./ore-tracker')
+const { instantFlight } = require('../core/instant-tp')
+const { prepareInstantTp, scheduleReleaseInstantTp } = require('../core/tp-prep')
 
 let RUNTIME_ID_TO_NAME = null
 try {
   RUNTIME_ID_TO_NAME = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'block-palette.json'), 'utf8'))
   if (!Array.isArray(RUNTIME_ID_TO_NAME)) RUNTIME_ID_TO_NAME = null
 } catch (e) {}
-
-const enumValues = []
-if (Array.isArray(RUNTIME_ID_TO_NAME)) {
-  for (let i = 0; i < RUNTIME_ID_TO_NAME.length; i++) {
-    const entry = RUNTIME_ID_TO_NAME[i]
-    let name = typeof entry === 'string' ? entry : (entry && entry.name)
-    if (name) {
-      if (name.startsWith('minecraft:')) name = name.split(':')[1]
-      if (!enumValues.includes(name)) enumValues.push(name)
-    }
-  }
-}
 
 const ORE_NAMES = new Set([
   'minecraft:coal_ore', 'minecraft:iron_ore', 'minecraft:gold_ore', 'minecraft:diamond_ore',
@@ -40,6 +34,11 @@ const RECENT_VISIT_WINDOW_MS = 1500
 const MIN_TP_DISTANCE = 1.5
 const MAX_PACKET_STEP = 3.0
 const ARRIVE_DISTANCE = 0.1
+const BREAK_DURATION_MS = 700
+const HEAD_BREAK_MS = 500
+const MINE_COOLDOWN_MS = 120
+const HEAD_GIVEUP_MS = 2500
+const TP_COOLDOWN_MS = 400
 
 const ACTION_MAP = {
   start_break: 1,
@@ -47,158 +46,278 @@ const ACTION_MAP = {
   crack_break: 5
 }
 
-function blockIdAt(x, y, z, player) {
+function syncAmFlags (player) {
+  const ph = player._amPhase
+  player._amTpBusy = ph === 'flying' || ph === 'pickup'
+}
+
+function ingestOresIntoMap (player, ores) {
+  if (!player._amOreMap || !ores?.length) return
+  for (const ore of ores) {
+    const key = `${ore.x},${ore.y},${ore.z}`
+    if (!player._amOreMap.has(key)) {
+      player._amOreMap.set(key, ore)
+      if (player._amOreMap.size > 5000) player._amOreMap.delete(player._amOreMap.keys().next().value)
+    }
+  }
+}
+
+function ingestLavaIntoMap (player, lavaKeys) {
+  if (!player._amLavaMap || !lavaKeys?.length) return
+  for (const lk of lavaKeys) {
+    player._amLavaMap.set(lk, true)
+    if (player._amLavaMap.size > 10000) player._amLavaMap.delete(player._amLavaMap.keys().next().value)
+  }
+}
+
+/** Pull ores already scanned by OreTracker so .automine on can TP immediately. */
+function seedFromOreTracker (player) {
+  const tr = ensureTracker(player)
+  if (!player._amOreMap) player._amOreMap = new Map()
+  if (!player._amLavaMap) player._amLavaMap = new Map()
+  for (const [k, ore] of tr.map) player._amOreMap.set(k, ore)
+  for (const [k] of tr.lava) player._amLavaMap.set(k, true)
+  return player._amOreMap.size
+}
+
+function blockIdAt (x, y, z, player) {
   const k = `${x},${y},${z}`
-  if (player._tpmineOreMap.has(k)) return 1
-  if (player._tpmineLavaMap.has(k)) return 2
+  if (player._amOreMap.has(k)) return 1
+  if (player._amLavaMap.has(k)) return 2
   return null
 }
 
-function lookAt(from, to) {
+function lookAt (from, to) {
   const dx = to.x - from.x
   const dy = to.y - (from.y + 1.62)
   const dz = to.z - from.z
   const r = Math.sqrt(dx * dx + dz * dz)
-  let yaw = Math.atan2(-dx, -dz) * (180 / Math.PI)
-  let pitch = -Math.atan2(dy, r) * (180 / Math.PI)
+  const yaw = Math.atan2(-dx, -dz) * (180 / Math.PI)
+  const pitch = -Math.atan2(dy, r) * (180 / Math.PI)
   return { pitch, yaw }
 }
 
-function findBodyBlockTarget(eye, postTp, player) {
-  const bx = Math.floor(eye.x)
-  const bz = Math.floor(eye.z)
-
-  // anchor to FEET instead of eye
-  const baseY = Math.floor(eye.y - 1.62)
-
-  const headY = baseY + 2
-  const torsoY = baseY + 1
-  const feetY = baseY
-
-  const positions = [
-    { x: bx, y: headY, z: bz },
-    { x: bx, y: torsoY, z: bz },
-    { x: bx, y: feetY, z: bz }
+/** Head clear relative to anchor ore: y+2 first, then y+1, before vein mining. */
+function buildHeadClearQueue (ore) {
+  if (!ore) return []
+  return [
+    { x: ore.x, y: ore.y, z: ore.z },
+    { x: ore.x, y: ore.y - 1, z: ore.z }
   ]
-
-  for (const pos of positions) {
-    const k = `${pos.x},${pos.y},${pos.z}`
-
-    if (player._tpmineKnownAir.has(k)) continue
-    if (player._tpminePendingBreaks.has(k)) continue
-
-    const id = blockIdAt(pos.x, pos.y, pos.z, player)
-
-    if (id !== null) {
-      const dx = pos.x + 0.5 - eye.x
-      const dy = pos.y + 0.5 - eye.y
-      const dz = pos.z + 0.5 - eye.z
-
-      return {
-        x: pos.x,
-        y: pos.y,
-        z: pos.z,
-        id,
-        dist: Math.sqrt(dx * dx + dy * dy + dz * dz),
-        body: true
-      }
-    }
-
-    if (postTp) {
-      const dx = pos.x + 0.5 - eye.x
-      const dy = pos.y + 0.5 - eye.y
-      const dz = pos.z + 0.5 - eye.z
-
-      return {
-        x: pos.x,
-        y: pos.y,
-        z: pos.z,
-        id: null,
-        dist: Math.sqrt(dx * dx + dy * dy + dz * dz),
-        body: true,
-        bodyUnknown: true
-      }
-    }
-  }
-
-  return null
 }
 
-function runHeadMiningTask(player, authParams) {
-  const now = Date.now()
-  if (!player._lastHeadCheck) player._lastHeadCheck = 0
-  if (now - player._lastHeadCheck < 1000) return
-  player._lastHeadCheck = now
+function stripHeadSlotsFromVein (player) {
+  const ore = player._amLandOre
+  if (!ore || !player._automineVein?.length) return
+  const skip = new Set([
+    `${ore.x},${ore.y},${ore.z}`,
+    `${ore.x},${ore.y - 1},${ore.z}`
+  ])
+  player._automineVein = player._automineVein.filter(b => !skip.has(`${b.x},${b.y},${b.z}`))
+}
 
-  if (!player._headMiningState) player._headMiningState = { active: false, target: null }
+function beginHeadClear (player) {
+  if (!player._amLandOre) return
+  player._amHeadClearQueue = buildHeadClearQueue(player._amLandOre)
+  stripHeadSlotsFromVein(player)
+  player._amBodyClear = player._amHeadClearQueue.length > 0
+  player._amBodyMiningState = {}
+}
 
-  const target = findBodyBlockTarget(authParams.position, true, player)
-
-  if (target && !player._headMiningState.active) {
-    player._headMiningState.active = true
-    player._headMiningState.target = target
-    sendPlayerAction(player, 'start_break', { x: target.x, y: target.y, z: target.z }, 1)
-    sendPlayerAction(player, 'crack_break', { x: target.x, y: target.y, z: target.z }, 1)
-  } else if (target && player._headMiningState.active) {
-    sendPlayerAction(player, 'crack_break', { x: target.x, y: target.y, z: target.z }, 1)
-  } else if (!target && player._headMiningState.active) {
-    const t = player._headMiningState.target
-    sendPlayerAction(player, 'stop_break', { x: t.x, y: t.y, z: t.z }, 1)
-    player._headMiningState.active = false
-    player._headMiningState.target = null
+function tryClearHeadBlocks (player, authParams, des) {
+  if (!player._amBodyClear || !player._amHeadClearQueue?.length) {
+    if (player._amBodyClear) {
+      player._amBodyClear = false
+      player._amHeadClearQueue = []
+      player._amBodyMiningState = {}
+    }
+    return false
   }
+
+  while (player._amHeadClearQueue.length) {
+    const slot = player._amHeadClearQueue[0]
+    const k = `${slot.x},${slot.y},${slot.z}`
+    if (player._amKnownAir.has(k)) {
+      player._amHeadClearQueue.shift()
+      continue
+    }
+
+    const angles = lookAt(player._amPos, { x: slot.x + 0.5, y: slot.y + 0.5, z: slot.z + 0.5 })
+    authParams.pitch = angles.pitch
+    authParams.yaw = angles.yaw
+    authParams.head_yaw = angles.yaw
+
+    const done = breakBlock(player, authParams, slot, 1, player._amBodyMiningState, HEAD_BREAK_MS, des)
+    if (done) {
+      player._amKnownAir.add(k)
+      player._amOreMap.delete(k)
+      player._amBodyMiningState = {}
+      player._amHeadClearQueue.shift()
+      player._amNextAt = 0
+    } else if (player._amBodyMiningState.startedAt &&
+        Date.now() - player._amBodyMiningState.startedAt > HEAD_GIVEUP_MS) {
+      player._amKnownAir.add(k)
+      player._amBodyMiningState = {}
+      player._amHeadClearQueue.shift()
+    }
+    return true
+  }
+
+  player._amBodyClear = false
+  player._amHeadClearQueue = []
+  player._amBodyMiningState = {}
+  return false
+}
+
+function sqDist (a, b) {
+  const dx = a.x - b.x
+  const dy = a.y - b.y
+  const dz = a.z - b.z
+  return dx * dx + dy * dy + dz * dz
+}
+
+function orderRoute (points, from) {
+  const remaining = points.slice()
+  const route = []
+  let cur = from
+  while (remaining.length) {
+    let bi = 0
+    let bd = Infinity
+    for (let i = 0; i < remaining.length; i++) {
+      const d = sqDist(remaining[i], cur)
+      if (d < bd) { bd = d; bi = i }
+    }
+    cur = remaining.splice(bi, 1)[0]
+    route.push(cur)
+  }
+  return route
+}
+
+function cancelMine (player) {
+  player._amPhase = 'idle'
+  player._amTarget = null
+  player._automineVein = []
+  player._miningState = {}
+  player._pickupQueue = []
+  player._pickupTarget = null
+  player._amBrokenSpots = []
+  player._flyArrive = 'mining'
+  player._amBodyClear = false
+  player._amBodyMiningState = {}
+  player._amLandOre = null
+  player._amHeadClearQueue = []
+  player._amMineAnchor = null
+  player._amAtVein = false
+  player._amNeedTp = false
+  syncAmFlags(player)
+}
+
+function pauseAutomine (player) {
+  if (!player._automineEnabled) return
+  player._amPhase = 'idle'
+  player._amTarget = null
+  player._automineVein = []
+  player._miningState = {}
+  player._pickupQueue = []
+  player._pickupTarget = null
+  player._amBrokenSpots = []
+  player._amBodyClear = false
+  player._amBodyMiningState = {}
+  player._amLandOre = null
+  player._amHeadClearQueue = []
+  player._amAtVein = false
+  player._amNeedTp = false
+  player._amNextAt = Date.now() + 2500
+  syncAmFlags(player)
+}
+
+function resumeAutomineAfterRespawn (player) {
+  if (!player._automineEnabled) return
+  player._amPhase = 'idle'
+  player._amNextAt = Date.now() + 2000
+  syncAmFlags(player)
 }
 
 module.exports = {
   name: 'AutoMine',
   description: 'Automatically TP to and mine veins of filtered ores',
+  pauseAutomine,
+  resumeAutomineAfterRespawn,
 
-  onPlayer (player, relay) {
-    if (player._tpmineEnabled === undefined) player._tpmineEnabled = false
-    player._tpmineOreMap = new Map()
-    player._tpmineFilter = null
-    player._tpmineRid = null
-    player._tpminePos = null
-    player._tpmineLastVisited = null
-    player._tpminePhase = 'idle'
-    player._tpmineTarget = null
-    player._tpmineLavaMap = new Map()
+  onPlayer (player) {
+    if (player._automineEnabled === undefined) player._automineEnabled = false
+    player._amOreMap = player._amOreMap || new Map()
+    player._amLavaMap = player._amLavaMap || new Map()
+    player._amFilter = player._amFilter || null
+    player._amRid = null
+    player._amPos = null
+    player._amLastVisited = null
+    player._amPhase = 'idle'
+    player._amTarget = null
     player._automineVein = []
     player._miningState = {}
     player._waitStart = 0
-    player._tpmineKnownAir = new Set()
-    player._tpminePendingBreaks = new Map()
-    if (player._tpmineMinVein === undefined) player._tpmineMinVein = 1
+    player._amKnownAir = player._amKnownAir || new Set()
+    player._amPendingBreaks = player._amPendingBreaks || new Map()
+    player._amBrokenSpots = []
+    player._pickupQueue = []
+    player._pickupTarget = null
+    player._amPickupEnabled = player._amPickupEnabled !== false
+    player._flyArrive = 'mining'
+    player._amBodyClear = false
+    player._amBodyMiningState = {}
+    player._amLandOre = null
+    player._amHeadClearQueue = []
+    player._amAtVein = false
+    player._amNeedTp = false
+    if (player._amMinVein === undefined) player._amMinVein = 1
+    syncAmFlags(player)
+
+    if (!player._amOreConsumer) {
+      player._amOreConsumer = {
+        onOres: (ores) => {
+          if (!player._automineEnabled) return
+          ingestOresIntoMap(player, ores)
+        },
+        onLava: (lavaKeys) => {
+          if (!player._automineEnabled) return
+          ingestLavaIntoMap(player, lavaKeys)
+        }
+      }
+      registerOreConsumer(player, player._amOreConsumer)
+    }
 
     player.on('clientbound', (data, des) => {
       if (data.name === 'start_game' && data.params) {
-        player._tpmineRid = data.params.runtime_entity_id
-        player._tpmineOreMap.clear()
-        player._tpmineLavaMap.clear()
-        player._tpmineKnownAir.clear()
-        player._tpminePendingBreaks.clear()
-        player._tpminePhase = 'idle'
-        player._tpmineTarget = null
+        player._amRid = data.params.runtime_entity_id
+        syncPlayerRids(player, data.params.runtime_entity_id)
+        player._amOreMap.clear()
+        player._amLavaMap.clear()
+        player._amKnownAir.clear()
+        player._amPendingBreaks.clear()
+        player._amPhase = 'idle'
+        player._amTarget = null
+        syncAmFlags(player)
         return
       }
       if (data.name === 'change_dimension' || data.name === 'transfer') {
-        player._tpmineOreMap.clear()
-        player._tpmineLavaMap.clear()
-        player._tpmineKnownAir.clear()
-        player._tpminePendingBreaks.clear()
-        player._tpminePhase = 'idle'
-        player._tpmineTarget = null
+        player._amOreMap.clear()
+        player._amLavaMap.clear()
+        player._amKnownAir.clear()
+        player._amPendingBreaks.clear()
+        cancelMine(player)
         return
       }
 
-      if (player._tpminePhase === 'flying') {
+      if (player._automineEnabled && player._amPhase === 'flying') {
         if (data.name === 'move_player' || data.name === 'correct_player_movement') {
-          if (data.name === 'move_player' && data.params?.position && player._tpminePos) {
+          if (data.name === 'move_player' && data.params?.position && player._amPos) {
             const p = data.params.position
-            if (Math.abs(p.x - player._tpminePos.x) > 200 || Math.abs(p.y - player._tpminePos.y) > 200 || Math.abs(p.z - player._tpminePos.z) > 200) {
-              player._tpminePhase = 'idle'
-              player._tpmineTarget = null
-              sendMsg(player, theme.toggle('AutoMine', false) + ' (server teleport)')
+            if (Math.abs(p.x - player._amPos.x) > 200 ||
+                Math.abs(p.y - player._amPos.y) > 200 ||
+                Math.abs(p.z - player._amPos.z) > 200) {
+              cancelMine(player)
+              sendMessage(player, theme.toggle('AutoMine', false))
               return
             }
           }
@@ -211,195 +330,307 @@ module.exports = {
         if (!pos) return
         const key = `${pos.x},${pos.y},${pos.z}`
         if (data.params.block_runtime_id === AIR_RUNTIME_ID) {
-          player._tpmineOreMap.delete(key)
-          player._tpmineLavaMap.delete(key)
-          player._tpmineKnownAir.add(key)
+          player._amOreMap.delete(key)
+          player._amLavaMap.delete(key)
+          player._amKnownAir.add(key)
         } else if (RUNTIME_ID_TO_NAME && RUNTIME_ID_TO_NAME[data.params.block_runtime_id]) {
           const entry = RUNTIME_ID_TO_NAME[data.params.block_runtime_id]
           const blockName = typeof entry === 'string' ? entry : entry.name
           if (blockName) {
             if (LAVA_NAMES.has(blockName)) {
-              player._tpmineLavaMap.set(key, true)
-              player._tpmineOreMap.delete(key)
+              player._amLavaMap.set(key, true)
+              player._amOreMap.delete(key)
             } else {
-              player._tpmineLavaMap.delete(key)
+              player._amLavaMap.delete(key)
             }
           }
         }
       }
 
-      if (data.name === 'entity_event' && data.params && player._tpmineRid && player._tpmineEnabled) {
-        if (data.params.event_id === 'death_smoke_cloud' && String(data.params.runtime_entity_id) === String(player._tpmineRid)) {
-          player._tpmineEnabled = false
-          player._tpminePhase = 'idle'
-          player._tpmineTarget = null
-          sendMsg(player, theme.toggle('AutoMine', false) + ' (death)')
+      if (data.name === 'entity_event' && data.params && player._amRid && player._automineEnabled) {
+        if (data.params.event_id === 'death_smoke_cloud' &&
+            String(data.params.runtime_entity_id) === String(player._amRid)) {
+          pauseAutomine(player)
+          sendMessage(player, theme.line('AutoMine', '§7paused (death)'))
         }
       }
-      if (data.name === 'set_health' && data.params?.health <= 0 && player._tpmineEnabled) {
-        player._tpmineEnabled = false
-        player._tpminePhase = 'idle'
-        player._tpmineTarget = null
-        sendMsg(player, theme.toggle('AutoMine', false) + ' (death)')
+      if (data.name === 'set_health' && data.params?.health <= 0 && player._automineEnabled) {
+        pauseAutomine(player)
       }
-      if (data.name === 'respawn' && player._tpmineEnabled) {
-        player._tpmineEnabled = false
-        player._tpminePhase = 'idle'
-        player._tpmineTarget = null
-        sendMsg(player, theme.toggle('AutoMine', false) + ' (respawn)')
+      if (data.name === 'respawn' && player._automineEnabled) {
+        pauseAutomine(player)
       }
 
-      if (player._tpmineEnabled && data.name === 'level_chunk' && data.params) {
+      if (player._automineEnabled && data.name === 'level_chunk' && data.params) {
         try {
           const params = data.params
           if (params.payload && params.sub_chunk_count > 0) {
-            const found = scanChunkForBlocks(params, player._tpmineFilter)
+            const found = scanChunkForBlocks(params, player._amFilter)
             for (const ore of found.ores) {
               const key = `${ore.x},${ore.y},${ore.z}`
-              if (!player._tpmineOreMap.has(key)) {
-                player._tpmineOreMap.set(key, ore)
-                if (player._tpmineOreMap.size > 5000) player._tpmineOreMap.delete(player._tpmineOreMap.keys().next().value)
+              if (!player._amOreMap.has(key)) {
+                player._amOreMap.set(key, ore)
+                if (player._amOreMap.size > 5000) player._amOreMap.delete(player._amOreMap.keys().next().value)
               }
             }
             for (const lavaKey of found.lava) {
-              player._tpmineLavaMap.set(lavaKey, true)
-              if (player._tpmineLavaMap.size > 10000) player._tpmineLavaMap.delete(player._tpmineLavaMap.keys().next().value)
+              player._amLavaMap.set(lavaKey, true)
+              if (player._amLavaMap.size > 10000) player._amLavaMap.delete(player._amLavaMap.keys().next().value)
             }
           }
         } catch (e) {}
       }
     })
 
-    player.on('serverbound', (data) => {
+    player.on('serverbound', (data, des) => {
       if (data.name !== 'player_auth_input' || !data.params?.position) return
-      player._tpminePos = data.params.position
+      player._amPos = data.params.position
 
-      runHeadMiningTask(player, data.params)
-
-      if (!player._tpmineEnabled || !player._tpmineRid) return
+      if (!player._automineEnabled || !player._amRid) return
 
       const now = Date.now()
-      for (const [k, ts] of player._tpminePendingBreaks) {
+      if (!player._amBodyClear && player._amNextAt && now < player._amNextAt) return
+
+      for (const [k, ts] of player._amPendingBreaks) {
         if (now - ts > 1000) {
-          player._tpmineKnownAir.add(k)
-          player._tpminePendingBreaks.delete(k)
+          player._amKnownAir.add(k)
+          player._amPendingBreaks.delete(k)
         }
       }
 
-      if (player._tpminePhase === 'waiting') {
-        if (Date.now() - player._waitStart > 1500) {
-          player._tpminePhase = 'idle'
+      if (player._amPhase === 'flying' && player._amTarget) {
+        stepFlight(player, data.params)
+        player._amPos = data.params.position
+        if (tryClearHeadBlocks(player, data.params, des)) return
+        if (player._amPhase === 'flying') return
+      }
+
+      if (tryClearHeadBlocks(player, data.params, des)) return
+
+      if (player._amPhase === 'waiting') {
+        if (Date.now() - player._waitStart > 3000) {
+          player._amPhase = 'idle'
+          player._amNeedTp = true
+          syncAmFlags(player)
         }
         return
       }
 
-      if (player._tpminePhase === 'flying' && player._tpmineTarget) {
+      if (player._amPhase === 'pickup') {
+        if (!player._pickupTarget) {
+          if (!player._pickupQueue.length) {
+            player._amAtVein = false
+            player._amPhase = 'idle'
+            player._amNeedTp = true
+            syncAmFlags(player)
+            return
+          }
+          player._pickupTarget = player._pickupQueue.shift()
+        }
+        player._amTarget = { ...player._pickupTarget }
+        player._flyArrive = 'pickup'
+        player._amPhase = 'flying'
+        syncAmFlags(player)
         stepFlight(player, data.params)
-      } else if (player._tpminePhase === 'mining') {
+        player._amPos = data.params.position
+        if (tryClearHeadBlocks(player, data.params, des)) return
+        if (player._amPhase === 'flying') return
+      }
+
+      if (player._amPhase === 'mining') {
+        if (player._amBodyClear) return
+
         const block = player._automineVein[0]
         if (!block) {
-          player._tpminePhase = 'waiting'
-          player._waitStart = Date.now()
+          finishVein(player, data.params)
           return
         }
 
-        const angles = lookAt(player._tpminePos, { x: block.x + 0.5, y: block.y + 0.5, z: block.z + 0.5 })
+        const angles = lookAt(player._amPos, { x: block.x + 0.5, y: block.y + 0.5, z: block.z + 0.5 })
         data.params.pitch = angles.pitch
         data.params.yaw = angles.yaw
         data.params.head_yaw = angles.yaw
 
-        const done = breakBlock(player, data.params, block, 1, player._miningState, 1000)
+        const done = breakBlock(player, data.params, block, 1, player._miningState, BREAK_DURATION_MS, des)
         if (done) {
           const key = `${block.x},${block.y},${block.z}`
-          player._tpmineOreMap.delete(key)
+          player._amOreMap.delete(key)
+          player._amKnownAir.add(key)
+          player._amBrokenSpots.push({ x: block.x + 0.5, y: block.y + 0.5, z: block.z + 0.5 })
           player._automineVein.shift()
           player._miningState = {}
+          player._amNextAt = Date.now() + MINE_COOLDOWN_MS
         }
-      } else if (player._tpminePhase === 'idle') {
+        return
+      }
+
+      if (player._amPhase === 'idle' && player._amNeedTp) {
         startTpToNearestOre(player, data.params)
+        if (player._amPhase !== 'idle') player._amNeedTp = false
       }
     })
   },
 
-  onEnable (relay) {
-    registerCommand('automine', 'Auto TP and mine ores (.automine on/off/filter/minvein/list/status/clear)', (player, args) => {
+  onEnable () {
+    registerCommand('automine', 'Auto TP and mine ores (.automine on/off/block/minvein/pickup/list/status/clear)', (player, args) => {
       const cmd = (args[0] || '').toLowerCase()
+
       if (cmd === 'on') {
-        player._tpmineEnabled = true
-        player._tpminePhase = 'idle'
-        sendMsg(player, theme.toggle('AutoMine', true, '— automatic mining started' + (player._tpmineFilter ? ` (filter: ${player._tpmineFilter})` : '')))
-      } else if (cmd === 'off') {
-        player._tpmineEnabled = false
-        player._tpminePhase = 'idle'
-        player._tpmineTarget = null
-        sendMsg(player, theme.toggle('AutoMine', false))
-      } else if (cmd === 'filter') {
-        const f = (args[1] || '').toLowerCase()
-        if (!f || f === 'clear' || f === 'none') {
-          player._tpmineFilter = null
-          sendMsg(player, theme.line('AutoMine', 'filter cleared'))
-        } else {
-          player._tpmineFilter = f
-          sendMsg(player, theme.line('AutoMine', `filter: §f${f}`))
+        if (!player._disablerEnabled) {
+          sendMessage(player, theme.error('enable §f.disabler on §7first'))
+          return
         }
-      } else if (cmd === 'minvein') {
+        if (!player._amOreMap) player._amOreMap = new Map()
+        if (!player._amLavaMap) player._amLavaMap = new Map()
+        if (!player._amFilter) player._amFilter = 'iron'
+        const seeded = seedFromOreTracker(player)
+        player._automineEnabled = true
+        player._amPhase = 'idle'
+        player._amNextAt = 0
+        player._amNeedTp = true
+        syncAmFlags(player)
+        sendMessage(player, theme.toggle('AutoMine', true))
+        return
+      }
+
+      if (cmd === 'off') {
+        player._automineEnabled = false
+        cancelMine(player)
+        sendMessage(player, theme.toggle('AutoMine', false))
+        return
+      }
+
+      if (cmd === 'stop') {
+        cancelMine(player)
+        sendMessage(player, theme.line('AutoMine', '§7stopped'))
+        return
+      }
+
+      if (cmd === 'block' || cmd === 'filter') {
+        const f = (args[1] || '').toLowerCase().replace(/^minecraft:/, '')
+        if (!f || f === 'clear' || f === 'none') {
+          player._amFilter = null
+          sendMessage(player, theme.line('AutoMine', '§7block filter cleared'))
+        } else {
+          player._amFilter = f
+          sendMessage(player, theme.line('AutoMine', `§7block -> §f${f}`))
+        }
+        return
+      }
+
+      if (cmd === 'pickup') {
+        const sub = (args[1] || '').toLowerCase()
+        player._amPickupEnabled = sub === 'on' ? true : sub === 'off' ? false : !player._amPickupEnabled
+        sendMessage(player, theme.line('AutoMine', `§7pickup ${player._amPickupEnabled ? '§aON' : '§cOFF'}`))
+        return
+      }
+
+      if (cmd === 'minvein') {
         const v = parseInt(args[1])
         if (!isNaN(v) && v > 0) {
-          player._tpmineMinVein = v
-          sendMsg(player, theme.line('AutoMine', `min vein size: §f${v}`))
+          player._amMinVein = v
+          sendMessage(player, theme.line('AutoMine', `§7min vein size: §f${v}`))
         } else {
-          sendMsg(player, theme.line('AutoMine', '§cInvalid number'))
+          sendMessage(player, theme.error('invalid number'))
         }
-      } else if (cmd === 'list') {
+        return
+      }
+
+      if (cmd === 'list') {
         showNearest(player, (args[1] || '').toLowerCase())
-      } else if (cmd === 'status') {
+        return
+      }
+
+      if (cmd === 'status') {
         const counts = {}
-        for (const ore of player._tpmineOreMap.values()) counts[ore.name] = (counts[ore.name] || 0) + 1
+        for (const ore of player._amOreMap.values()) counts[ore.name] = (counts[ore.name] || 0) + 1
         const lines = [
-          theme.line('AutoMine', `is ${theme.status(player._tpmineEnabled)}`),
-          `${theme.accent}Phase: §f${player._tpminePhase}`,
-          `${theme.accent}Filter: §f${player._tpmineFilter || '(none)'}`,
-          `${theme.accent}Min Vein Size: §f${player._tpmineMinVein || 1}`,
-          `${theme.accent}Tracked Blocks: §f${player._tpmineOreMap.size}`,
-          `${theme.accent}Tracked Lava: §f${player._tpmineLavaMap.size}`
+          theme.line('AutoMine', player._automineEnabled ? '§aON' : '§cOFF'),
+          `§7Phase: §f${player._amPhase}`,
+          `§7Filter: §f${player._amFilter || '(iron default)'}`,
+          `§7Pickup: §f${player._amPickupEnabled !== false ? 'ON' : 'OFF'}`,
+          `§7Min Vein: §f${player._amMinVein || 1}`,
+          `§7Tracked: §f${player._amOreMap.size}`
         ]
         for (const [n, c] of Object.entries(counts).sort((a, b) => b[1] - a[1])) {
-          lines.push(`  ${theme.glow}${n.replace('minecraft:', '')}: §f${c}`)
+          lines.push(`  §d${n.replace('minecraft:', '')}: §f${c}`)
         }
-        sendMsg(player, lines.join('\n'))
-      } else if (cmd === 'clear') {
-        player._tpmineOreMap.clear()
-        player._tpmineLavaMap.clear()
-        player._tpmineKnownAir.clear()
-        player._tpminePendingBreaks.clear()
-        sendMsg(player, theme.line('AutoMine', 'ore and lava maps cleared'))
-      } else {
-        sendMsg(player, theme.line('AutoMine', '.automine on/off/filter <type>/minvein <size>/list [type]/status/clear'))
+        sendMessage(player, lines.join('\n'))
+        return
       }
+
+      if (cmd === 'clear') {
+        player._amOreMap.clear()
+        player._amLavaMap.clear()
+        player._amKnownAir.clear()
+        player._amPendingBreaks.clear()
+        sendMessage(player, theme.line('AutoMine', '§7ore map cleared'))
+        return
+      }
+
+      sendMessage(player, theme.line('AutoMine',
+        '.automine on/off/stop/block/minvein/pickup/list/status/clear'))
     }, {
-      action: { type: 'enum', values: ['on', 'off', 'filter', 'minvein', 'list', 'status', 'clear'], optional: false },
-      block: { type: 'enum', values: enumValues, optional: true }
+      action: {
+        type: 'enum',
+        enumName: 'AutoMineAction',
+        values: ['on', 'off', 'stop', 'block', 'filter', 'pickup', 'minvein', 'list', 'status', 'clear'],
+        optional: true
+      },
+      ...usageAllBlocks('block')
     })
   }
 }
 
-function startTpToNearestOre (player, authParams) {
-  if (player._tpmineOreMap.size === 0) return
-  const pos = authParams.position
-  const filter = player._tpmineFilter
-  const recent = player._tpmineLastVisited
-  const now = Date.now()
-  const minVeinSize = player._tpmineMinVein || 1
+function finishVein (player, authParams) {
+  const spots = player._amBrokenSpots || []
+  if (player._amPickupEnabled !== false && spots.length > 0) {
+    player._pickupQueue = orderRoute(spots, authParams.position)
+    player._pickupTarget = null
+    player._amBrokenSpots = []
+    player._amPhase = 'pickup'
+    syncAmFlags(player)
+    return
+  }
+  player._amBrokenSpots = []
+  player._amAtVein = false
+  player._amLandOre = null
+  player._amPhase = 'idle'
+  player._amNeedTp = true
+  syncAmFlags(player)
+}
 
-  let candidateOres = []
-  for (const ore of player._tpmineOreMap.values()) {
+function startTpToNearestOre (player, authParams) {
+  const now = Date.now()
+  if (player._amAtVein || player._amBodyClear) return
+  if (player._amPhase === 'flying' && player._amTarget) return
+  if (player._amPhase === 'mining' || player._amPhase === 'pickup') return
+  if (player._amTpCooldownUntil && now < player._amTpCooldownUntil) return
+
+  if (player._amOreMap.size === 0) {
+    player._amPhase = 'waiting'
+    player._waitStart = Date.now()
+    syncAmFlags(player)
+    return
+  }
+
+  const pos = authParams.position
+  const filter = player._amFilter
+  const recent = player._amLastVisited
+  const minVeinSize = player._amMinVein || 1
+
+  const candidateOres = []
+  for (const ore of player._amOreMap.values()) {
+      if (ore.y <= 5) continue // bedrock
+    
     if (filter && !ore.name.includes(filter)) continue
-    const dx = ore.x - pos.x, dy = ore.y - pos.y, dz = ore.z - pos.z
+    const dx = ore.x - pos.x
+    const dy = ore.y - pos.y
+    const dz = ore.z - pos.z
     const d = dx * dx + dy * dy + dz * dz
     if (d < MIN_TP_DISTANCE * MIN_TP_DISTANCE) continue
     candidateOres.push({ ore, d })
   }
-
   candidateOres.sort((a, b) => a.d - b.d)
 
   const visitedBlocks = new Set()
@@ -416,20 +647,19 @@ function startTpToNearestOre (player, authParams) {
     const queue = [ore]
     visitedBlocks.add(blockKey)
 
-    while (queue.length > 0) {
+    while (queue.length) {
       const current = queue.shift()
       currentVein.push(current)
-
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
           for (let dz = -1; dz <= 1; dz++) {
             if (dx === 0 && dy === 0 && dz === 0) continue
-            const nx = current.x + dx, ny = current.y + dy, nz = current.z + dz
+            const nx = current.x + dx
+            const ny = current.y + dy
+            const nz = current.z + dz
             const nKey = `${nx},${ny},${nz}`
-            
             if (visitedBlocks.has(nKey)) continue
-            
-            const neighbor = player._tpmineOreMap.get(nKey)
+            const neighbor = player._amOreMap.get(nKey)
             if (neighbor) {
               if (filter && !neighbor.name.includes(filter)) continue
               visitedBlocks.add(nKey)
@@ -451,12 +681,10 @@ function startTpToNearestOre (player, authParams) {
   for (const vein of veins) {
     if (vein.length < minVeinSize) continue
 
-    let cx = 0, cy = 0, cz = 0
-    for (const v of vein) {
-      cx += v.x
-      cy += v.y
-      cz += v.z
-    }
+    let cx = 0
+    let cy = 0
+    let cz = 0
+    for (const v of vein) { cx += v.x; cy += v.y; cz += v.z }
     cx /= vein.length
     cy /= vein.length
     cz /= vein.length
@@ -472,25 +700,22 @@ function startTpToNearestOre (player, authParams) {
       const targetX = ore.x + 0.5
       const targetY = ore.y + TARGET_Y_OFFSET
       const targetZ = ore.z + 0.5
-
       const txFloor = Math.floor(targetX)
       const tyFloor = Math.floor(targetY)
       const tzFloor = Math.floor(targetZ)
 
-      if (player._tpmineLavaMap.has(`${txFloor},${tyFloor},${tzFloor}`) || 
-          player._tpmineLavaMap.has(`${txFloor},${tyFloor + 1},${tzFloor}`) ||
-          player._tpmineLavaMap.has(`${txFloor},${tyFloor - 1},${tzFloor}`)) {
-        continue
-      }
+      if (player._amLavaMap.has(`${txFloor},${tyFloor},${tzFloor}`) ||
+          player._amLavaMap.has(`${txFloor},${tyFloor + 1},${tzFloor}`) ||
+          player._amLavaMap.has(`${txFloor},${tyFloor - 1},${tzFloor}`)) continue
+      if (isLavaInPath(pos, { x: targetX, y: targetY, z: targetZ }, player._amLavaMap)) continue
 
-      if (isLavaInPath(pos, { x: targetX, y: targetY, z: targetZ }, player._tpmineLavaMap)) {
-        continue
-      }
-
-      const cdx = ore.x - cx, cdy = ore.y - cy, cdz = ore.z - cz
+      const cdx = ore.x - cx
+      const cdy = ore.y - cy
+      const cdz = ore.z - cz
       const centerDist = cdx * cdx + cdy * cdy + cdz * cdz
-
-      const dx = ore.x - pos.x, dy = ore.y - pos.y, dz = ore.z - pos.z
+      const dx = ore.x - pos.x
+      const dy = ore.y - pos.y
+      const dz = ore.z - pos.z
       const d = dx * dx + dy * dy + dz * dz
       if (d < closestVeinDist) closestVeinDist = d
 
@@ -513,93 +738,128 @@ function startTpToNearestOre (player, authParams) {
       bestVein = vein
     }
   }
-  
+
   if (!bestOreInVein || !bestVein) {
-    player._tpminePhase = 'waiting'
+    player._amPhase = 'waiting'
     player._waitStart = Date.now()
+    syncAmFlags(player)
     return
   }
 
-  bestVein = bestVein.filter(b => b.x !== bestOreInVein.x || b.y !== bestOreInVein.y || b.z !== bestOreInVein.z)
+  bestVein = bestVein.filter(b =>
+    b.x !== bestOreInVein.x || b.y !== bestOreInVein.y || b.z !== bestOreInVein.z)
   bestVein.unshift(bestOreInVein)
   player._automineVein = bestVein
-  
-  player._tpmineTarget = { x: bestOreInVein.x + 0.5, y: bestOreInVein.y + TARGET_Y_OFFSET, z: bestOreInVein.z + 0.5 }
-  player._tpminePhase = 'flying'
-  player._tpmineLastVisited = { key: `${bestOreInVein.x},${bestOreInVein.y},${bestOreInVein.z}`, t: now }
-  
-  sendMsg(player, theme.line('AutoMine', `→ ${theme.glow}${bestOreInVein.name.replace('minecraft:', '')} ${theme.accent}(Vein Size: ${bestVeinSize}) @ §f${bestOreInVein.x}, ${bestOreInVein.y}, ${bestOreInVein.z}`))
+  player._amLandOre = { x: bestOreInVein.x, y: bestOreInVein.y, z: bestOreInVein.z }
+  player._amTarget = {
+    x: bestOreInVein.x + 0.5,
+    y: bestOreInVein.y + TARGET_Y_OFFSET,
+    z: bestOreInVein.z + 0.5
+  }
+  prepareInstantTp(player, 'automine')
+  player._flyArrive = 'mining'
+  player._amPhase = 'flying'
+  player._amLastVisited = { key: `${bestOreInVein.x},${bestOreInVein.y},${bestOreInVein.z}`, t: now }
+  player._amTpCooldownUntil = now + TP_COOLDOWN_MS
+  player._amAtVein = false
+  player._amNeedTp = false
+  syncAmFlags(player)
+
+  const tpKey = `${bestOreInVein.x},${bestOreInVein.y},${bestOreInVein.z}`
+  if (player._amLastTpMsg !== tpKey) {
+    player._amLastTpMsg = tpKey
+    sendMessage(player, theme.line('AutoMine',
+      `§7→ §d${bestOreInVein.name.replace('minecraft:', '')} §7(Vein: ${bestVeinSize}) @ §f${bestOreInVein.x}, ${bestOreInVein.y}, ${bestOreInVein.z}`))
+  }
 }
 
 function stepFlight (player, authParams) {
-  const pos = authParams.position, dest = player._tpmineTarget
+  const dest = player._amTarget
   if (!dest) return
 
-  let currentX = pos.x
-  let currentY = pos.y
-  let currentZ = pos.z
-
-  let lastTickValue = authParams.tick || 0n
-
-  while (player._tpminePhase === 'flying') {
-    const dx = dest.x - currentX
-    const dy = dest.y - currentY
-    const dz = dest.z - currentZ
-    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz)
-
-    if (dist < ARRIVE_DISTANCE) {
-      currentX = dest.x
-      currentY = dest.y
-      currentZ = dest.z
-      player._tpmineTarget = null
-      player._tpminePhase = 'mining'
-      player._miningState = {}
-    } else {
-      const step = Math.min(MAX_PACKET_STEP, dist)
-      const ratio = step / dist
-      currentX += dx * ratio
-      currentY += dy * ratio
-      currentZ += dz * ratio
-    }
-
-    lastTickValue++
-
-    if (player._tpminePhase === 'flying') {
-      const subPacket = {
-        ...authParams,
-        position: { x: currentX, y: currentY, z: currentZ },
-        tick: BigInt(lastTickValue),
-        delta: authParams.delta ? { x: 0, y: 0, z: 0 } : undefined
-      }
-      player.upstream.queue('player_auth_input', subPacket)
-    }
-  }
-
-  authParams.position.x = currentX
-  authParams.position.y = currentY
-  authParams.position.z = currentZ
-  authParams.tick = BigInt(lastTickValue)
-  if (authParams.delta) {
-    authParams.delta.x = 0
-    authParams.delta.y = 0
-    authParams.delta.z = 0
-  }
-
-  player.queue('move_player', { 
-    runtime_id: Number(player._tpmineRid), 
-    position: { x: currentX, y: currentY, z: currentZ }, 
-    pitch: authParams.pitch || 0, 
-    yaw: authParams.yaw || 0, 
-    head_yaw: authParams.yaw || 0, 
-    mode: 'teleport', 
-    on_ground: false, 
-    ridden_runtime_id: 0, 
-    teleport: { cause: 'unknown', source_entity_type: 0 }, 
-    tick: 0n 
+  const arriveAs = player._flyArrive || 'mining'
+  const reached = instantFlight(player, authParams, dest, player._amRid, {
+    arriveDistance: ARRIVE_DISTANCE,
+    tickZero: true,
+    onGround: arriveAs === 'mining'
   })
+
+  if (!reached) {
+    syncAmFlags(player)
+    return
+  }
+
+  player._amTarget = null
+  player._amPos = { ...authParams.position }
+  player._amMineAnchor = { ...authParams.position }
+  scheduleReleaseInstantTp(player)
+
+  if (arriveAs === 'pickup') {
+    player._pickupTarget = null
+    player._amBodyClear = false
+    player._amHeadClearQueue = []
+    if (player._pickupQueue.length) {
+      player._amPhase = 'pickup'
+    } else {
+      player._amAtVein = false
+      player._amPhase = 'idle'
+      player._amNeedTp = true
+    }
+  } else {
+    player._amPhase = 'mining'
+    player._amAtVein = true
+    player._miningState = {}
+    beginHeadClear(player)
+  }
+
+  syncAmFlags(player)
 }
 
-function breakBlock(player, authParams, target, face = 1, state, breakDuration = 1000) {
+function snapMinePosition (player, authParams, blockPos) {
+  const rid = player._runtimeId || player._amRid
+  if (!rid || !authParams?.position) return
+  try {
+    player.queue('move_player', {
+      runtime_id: Number(rid),
+      position: {
+        x: authParams.position.x,
+        y: authParams.position.y,
+        z: authParams.position.z
+      },
+      pitch: authParams.pitch || 0,
+      yaw: authParams.yaw || 0,
+      head_yaw: authParams.head_yaw || authParams.yaw || 0,
+      mode: 'teleport',
+      on_ground: true,
+      ridden_runtime_id: 0,
+      teleport: { cause: 'unknown', source_entity_type: 0 },
+      tick: 0n
+    })
+  } catch (e) {}
+  if (blockPos) {
+    const angles = lookAt(authParams.position, {
+      x: blockPos.x + 0.5,
+      y: blockPos.y + 0.5,
+      z: blockPos.z + 0.5
+    })
+    authParams.pitch = angles.pitch
+    authParams.yaw = angles.yaw
+    authParams.head_yaw = angles.yaw
+  }
+}
+
+function ensureMiningHeld (player, authParams, des) {
+  try {
+    const { findPickaxeHotbarSlot, ensureAuthMiningHeld } = require('../core/gear-util')
+    const slot = findPickaxeHotbarSlot(player)
+    if (slot < 0) return
+    if (ensureAuthMiningHeld(player, authParams, slot) && des) {
+      des._meteorReserialize = true
+    }
+  } catch (e) {}
+}
+
+function breakBlock (player, authParams, target, face, state, breakDuration, des) {
   if (!player || !authParams || !target || !state) return false
 
   const now = Date.now()
@@ -609,22 +869,19 @@ function breakBlock(player, authParams, target, face = 1, state, breakDuration =
   if (!state.startedAt) {
     state.startedAt = now
     state.stoppedSent = false
-
+    snapMinePosition(player, authParams, pos)
     currentActions = [
       { action: 'start_break', position: pos, face },
       { action: 'crack_break', position: pos, face }
     ]
   } else if (!state.stoppedSent && (now - state.startedAt) >= breakDuration) {
     state.stoppedSent = true
-
     currentActions = [
       { action: 'stop_break', position: pos, face },
       { action: 'crack_break', position: pos, face }
     ]
   } else {
-    currentActions = [
-      { action: 'crack_break', position: pos, face }
-    ]
+    currentActions = [{ action: 'crack_break', position: pos, face }]
   }
 
   if (authParams.input_data && typeof authParams.input_data === 'object') {
@@ -632,8 +889,9 @@ function breakBlock(player, authParams, target, face = 1, state, breakDuration =
     authParams.input_data.block_breaking_delay_enabled = true
   }
 
-  const existingActions = Array.isArray(authParams.block_action) ? authParams.block_action : []
-  authParams.block_action = [...existingActions, ...currentActions]
+  authParams.block_action = currentActions
+  ensureMiningHeld(player, authParams, des)
+  if (des) des._meteorReserialize = true
 
   for (const act of currentActions) {
     sendPlayerAction(player, act.action, act.position, act.face)
@@ -642,24 +900,31 @@ function breakBlock(player, authParams, target, face = 1, state, breakDuration =
   return state.stoppedSent
 }
 
-function sendPlayerAction(player, actionName, position, face = 1) {
+function sendPlayerAction (player, actionName, position, face = 1) {
   const actionId = ACTION_MAP[actionName]
-  if (actionId === undefined) return
-  try {
-    player.upstream.queue('player_action', {
-      runtime_entity_id: BigInt(player._tpmineRid || 1),
-      action: actionId,
-      position,
-      result_position: { x: 0, y: 0, z: 0 },
-      face
-    })
-  } catch (e) {}
+  const rid = player._runtimeId || player._amRid
+  if (actionId === undefined || rid == null || !player.upstream) return
+  const pkt = {
+    runtime_entity_id: BigInt(rid),
+    action: actionId,
+    position,
+    result_position: { x: position.x, y: position.y, z: position.z },
+    face
+  }
+  setImmediate(() => {
+    try { player.upstream.queue('player_action', pkt) } catch (e) {}
+  })
 }
 
 function scanChunkForBlocks (params, filter) {
-  const chunkX = params.x, chunkZ = params.z, subChunkCount = params.sub_chunk_count, payload = params.payload
+  const chunkX = params.x
+  const chunkZ = params.z
+  const subChunkCount = params.sub_chunk_count
+  const payload = params.payload
   if (!payload || subChunkCount <= 0) return { ores: [], lava: [] }
-  const ores = [], lava = []; let off = 0
+  const ores = []
+  const lava = []
+  let off = 0
   for (let sci = 0; sci < subChunkCount; sci++) {
     if (off >= payload.length) break
     const sub = parseSubChunk(payload, off)
@@ -672,15 +937,15 @@ function scanChunkForBlocks (params, filter) {
 }
 
 function isLavaInPath (start, end, lavaMap) {
-  const dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const dz = end.z - start.z
   const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz))) * 2
-  
   for (let i = 0; i <= steps; i++) {
     const r = steps === 0 ? 0 : i / steps
     const px = Math.floor(start.x + dx * r)
     const py = Math.floor(start.y + dy * r)
     const pz = Math.floor(start.z + dz * r)
-    
     for (let xOff = -1; xOff <= 1; xOff++) {
       for (let yOff = -1; yOff <= 1; yOff++) {
         for (let zOff = -1; zOff <= 1; zOff++) {
@@ -701,8 +966,10 @@ function extractBlocksFromSub (sub, chunkX, chunkZ, subY, oresOut, lavaOut, filt
     for (let i = 0; i < 4096; i++) {
       const block = layer.palette[layer.indices[i]]
       if (!block || !block.name) continue
-      
-      const lx = (i >> 8) & 0xF, lz = (i >> 4) & 0xF, ly = i & 0xF
+
+      const lx = (i >> 8) & 0xF
+      const lz = (i >> 4) & 0xF
+      const ly = i & 0xF
       const worldX = chunkX * 16 + lx
       const worldY = baseY + ly
       const worldZ = chunkZ * 16 + lz
@@ -723,8 +990,8 @@ function extractBlocksFromSub (sub, chunkX, chunkZ, subY, oresOut, lavaOut, filt
         if (isTarget) {
           oresOut.push({ x: worldX, y: worldY, z: worldZ, name: block.name })
         }
-      } 
-      
+      }
+
       if (LAVA_NAMES.has(block.name)) {
         lavaOut.push(`${worldX},${worldY},${worldZ}`)
       }
@@ -735,7 +1002,8 @@ function extractBlocksFromSub (sub, chunkX, chunkZ, subY, oresOut, lavaOut, filt
 function parseSubChunk (buf, off) {
   if (off >= buf.length) return null
   const version = buf.readUInt8(off++)
-  let layerCount, subY
+  let layerCount
+  let subY
   if (version === 1) layerCount = 1
   else if (version === 8) {
     if (off >= buf.length) return null
@@ -795,7 +1063,8 @@ function parseStorageLayer (buf, off) {
     if (isRuntime) {
       const v = readZigzagVarintChunk(buf, off)
       if (!v) return null
-      const entry = (RUNTIME_ID_TO_NAME && v.value >= 0 && v.value < RUNTIME_ID_TO_NAME.length) ? RUNTIME_ID_TO_NAME[v.value] : null
+      const entry = (RUNTIME_ID_TO_NAME && v.value >= 0 && v.value < RUNTIME_ID_TO_NAME.length)
+        ? RUNTIME_ID_TO_NAME[v.value] : null
       const name = entry ? (typeof entry === 'string' ? entry : entry.name) : null
       palette.push({ name: name || ('runtime:' + v.value) })
       off = v.end
@@ -810,7 +1079,9 @@ function parseStorageLayer (buf, off) {
 }
 
 function readVarInt (buf, off) {
-  let value = 0, shift = 0, n = 0
+  let value = 0
+  let shift = 0
+  let n = 0
   while (true) {
     if (off + n >= buf.length || n > 5) return null
     const byte = buf.readUInt8(off + n)
@@ -849,23 +1120,24 @@ function readNbtCompound (buf, off) {
 }
 
 function showNearest (player, filter) {
-  if (player._tpmineOreMap.size === 0) {
-    sendMsg(player, theme.error('No tracked blocks yet.'))
+  if (!player._amOreMap || player._amOreMap.size === 0) {
+    sendMessage(player, theme.error('No tracked blocks yet.'))
     return
   }
-  const pos = player._tpminePos || { x: 0, y: 0, z: 0 }
-  let entries = [...player._tpmineOreMap.values()]
-  if (filter) entries = entries.filter(o => o.name.includes(filter))
+  const pos = player._amPos || { x: 0, y: 0, z: 0 }
+  let entries = [...player._amOreMap.values()]
+  if (filter && filter !== 'all') entries = entries.filter(o => o.name.includes(filter))
   if (entries.length === 0) {
-    sendMsg(player, theme.error(`No blocks matching "${filter}".`))
+    sendMessage(player, theme.error(`No blocks matching "${filter}".`))
     return
   }
-  entries = entries.map(o => ({ ...o, dist: Math.hypot(o.x - pos.x, o.y - pos.y, o.z - pos.z) })).sort((a, b) => a.dist - b.dist).slice(0, 15)
-  const lines = [`${theme.heading('AutoMine Nearest')}${filter ? ` ${theme.accent}(${filter})` : ''}:`]
-  for (const o of entries) lines.push(`  ${theme.glow}${o.name.replace('minecraft:', '')} ${theme.accent}@ §f${o.x}, ${o.y}, ${o.z} §8(${Math.floor(o.dist)}m)`)
-  sendMsg(player, lines.join('\n'))
-}
-
-function sendMsg (p, t) {
-  sendMessage(p, t)
+  entries = entries
+    .map(o => ({ ...o, dist: Math.hypot(o.x - pos.x, o.y - pos.y, o.z - pos.z) }))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 15)
+  const lines = [theme.heading(`Ores${filter ? ` (${filter})` : ''}`)]
+  for (const o of entries) {
+    lines.push(`  §d${o.name.replace('minecraft:', '')} §7@ §f${o.x}, ${o.y}, ${o.z} §8(${Math.floor(o.dist)}m)`)
+  }
+  sendMessage(player, lines.join('\n'))
 }

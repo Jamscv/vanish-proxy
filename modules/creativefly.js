@@ -47,7 +47,7 @@ module.exports = {
         if (now - player._cflyLastJump < DOUBLE_TAP_MS) {
           player._cflyFlying = !player._cflyFlying
           sendAbilities(player, player._cflyFlying)
-          sendMessage(player, theme.toggle('CreativeFly', player._cflyFlying, player._cflyFlying ? 'Flying' : 'Landed'))
+          sendMessage(player, theme.toggle('CreativeFly', player._cflyFlying))
           player._cflyLastJump = 0
         } else {
           player._cflyLastJump = Date.now()
@@ -63,7 +63,7 @@ module.exports = {
       if (arg === 'on') {
         player._cflyEnabled = true
         player._cflyFlying = false
-        sendMessage(player, theme.toggle('CreativeFly', true, '— double-tap jump to fly'))
+        sendMessage(player, theme.toggle('CreativeFly', true))
       } else if (arg === 'off') {
         player._cflyEnabled = false
         if (player._cflyFlying) {
@@ -90,7 +90,7 @@ module.exports = {
 function stopFly (player, reason) {
   player._cflyFlying = false
   sendAbilities(player, false)
-  sendMessage(player, theme.toggle('CreativeFly', false) + ' ' + reason)
+  sendMessage(player, theme.toggle('CreativeFly', false))
 }
 
 function sendAbilities (player, flying) {
