@@ -14,7 +14,7 @@ const WIDTH = {
   'h': 6, 'i': 2, 'j': 6, 'k': 5, 'l': 3, 'm': 6, 'n': 6, 'o': 6,
   'p': 6, 'q': 6, 'r': 6, 's': 6, 't': 4, 'u': 6, 'v': 6, 'w': 6,
   'x': 6, 'y': 6, 'z': 6, '{': 5, '|': 2, '}': 5, '~': 7,
-  '▌': 3
+  '▌': 2
 }
 
 function stripFormat (text) {
@@ -27,6 +27,30 @@ function measureText (text) {
   let w = 0
   for (const ch of stripFormat(text)) w += WIDTH[ch] ?? 6
   return w
+}
+
+/** Pick a name column width every label can reach with whole-space padding. */
+function arraylistNameColumnWidth (names) {
+  if (!names.length) return 0
+  let maxW = Math.max(...names.map(measureText))
+  for (let i = 0; i < 12; i++) {
+    if (names.every((n) => (maxW - measureText(n)) % 4 === 0)) return maxW
+    maxW++
+  }
+  return maxW
+}
+
+/**
+ * Meteor-style arraylist alignment: fixed name column, suffix bars share one edge.
+ * formatLine(name, padSpaces) should return the full formatted line.
+ */
+function alignArraylistLines (names, formatLine) {
+  if (!names.length) return []
+  const colW = arraylistNameColumnWidth(names)
+  return names.map((name) => {
+    const pad = (colW - measureText(name)) / 4
+    return formatLine(name, pad)
+  })
 }
 
 function padLineToWidth (line, targetWidth) {
@@ -48,5 +72,7 @@ function alignLinesRight (lines) {
 
 module.exports = {
   measureText,
+  arraylistNameColumnWidth,
+  alignArraylistLines,
   alignLinesRight
 }

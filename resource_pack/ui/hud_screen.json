@@ -2,14 +2,14 @@
   "namespace": "hud",
   "meteor_watermark": {
     "type": "label",
-    "text": "§1§lPARADOX NETWORK",
+    "text": "§#4F7CFF§lPARADOX NETWORK",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
       -2,
       25
     ],
-    "shadow": true,
+    "shadow": false,
     "layer": 102
   },
   "meteor_arraylist": {
@@ -22,12 +22,12 @@
       37
     ],
     "color": [
-      0.45,
-      0.45,
-      0.45,
+      1,
+      1,
+      1,
       1
     ],
-    "shadow": true,
+    "shadow": false,
     "layer": 101
   },
   "hud_actionbar_text": {

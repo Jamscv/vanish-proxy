@@ -59,7 +59,7 @@ const primary = hexToMc(primaryHex)
 const secondary = hexToMc(secondaryHex)
 const primaryRgb = hexToNormalizedRgb(primaryHex)
 const secondaryRgb = hexToNormalizedRgb(secondaryHex)
-const watermarkText = `${primary}§lPARADOX NETWORK`
+const watermarkText = `${secondary}§lPARADOX NETWORK`
 
 // ── Ensure pack directories exist ────────────────────────────────────────
 fs.mkdirSync(UI_DIR, { recursive: true })
@@ -133,7 +133,7 @@ const hudScreen = {
     anchor_from: 'top_right',
     anchor_to: 'top_right',
     offset: [-2, 25],
-    shadow: true,
+    shadow: false,
     layer: 102
   },
 
@@ -144,8 +144,8 @@ const hudScreen = {
     anchor_from: 'top_right',
     anchor_to: 'top_right',
     offset: [0, 37],
-    color: [0.45, 0.45, 0.45, 1.0],
-    shadow: true,
+    color: [1.0, 1.0, 1.0, 1.0],
+    shadow: false,
     layer: 101
   },
 
