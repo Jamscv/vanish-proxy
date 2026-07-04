@@ -6,8 +6,8 @@
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -4,
-      8
+      -2,
+      25
     ],
     "color": [
       1,
@@ -25,7 +25,7 @@
     "anchor_to": "top_right",
     "offset": [
       -4,
-      22
+      37
     ],
     "color": [
       1,
@@ -33,7 +33,7 @@
       1,
       1
     ],
-    "shadow": false,
+    "shadow": true,
     "layer": 101
   },
   "hud_actionbar_text": {
@@ -42,7 +42,7 @@
     "anchor_to": "top_right",
     "offset": [
       -4,
-      22
+      37
     ],
     "color": [
       1,
@@ -50,7 +50,7 @@
       1,
       1
     ],
-    "shadow": false,
+    "shadow": true,
     "alpha": 0,
     "layer": 100
   },

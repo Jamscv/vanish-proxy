@@ -2,7 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
-const { alignArraylistLines } = require('../core/mc-font-width')
+const { alignLinesRight } = require('../core/mc-font-width')
 
 const MODULE_FLAGS = [
   ['_kaEnabled',  'KillAura'],
@@ -80,7 +80,7 @@ function buildHUD (player) {
   if (active.length === 0) return ''
 
   active.sort((a, b) => b.length - a.length)
-  const lines = alignArraylistLines(active, (name) => theme.arraylistLine(name))
+  const lines = alignLinesRight(active.map((name) => theme.arraylistLine(name)))
   return lines.join('\n')
 }
 

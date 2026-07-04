@@ -78,7 +78,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v29-arraylist-right-align'
+const PACK_SCHEMA = 'lifeboat-boost-v30-meteor-hud-layout'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -133,11 +133,7 @@ fs.writeFileSync(
   JSON.stringify(manifest, null, 2)
 )
 
-// ── HUD UI (clean top-right stack: watermark label + aligned arraylist) ─
-const HUD_RIGHT = -4
-const HUD_WATERMARK_Y = 8
-const HUD_ARRAYLIST_Y = 22
-
+// ── HUD UI (Meteor layout: watermark y=25, arraylist y=37) ───────────────
 const hudScreen = {
   namespace: 'hud',
 
@@ -146,32 +142,30 @@ const hudScreen = {
     text: watermarkText,
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [HUD_RIGHT, HUD_WATERMARK_Y],
+    offset: [-2, 25],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: true,
     layer: 102
   },
 
-  // Top-right module list — proxy pads gap before suffix so bars share one right edge.
   meteor_arraylist: {
     type: 'label',
     text: '#hud_actionbar_text_string',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [HUD_RIGHT, HUD_ARRAYLIST_Y],
+    offset: [-4, 37],
     color: [1.0, 1.0, 1.0, 1.0],
-    shadow: false,
+    shadow: true,
     layer: 101
   },
 
-  // Reposition + hide vanilla action bar (stops bottom/hotbar duplicate on 1.26.x).
   hud_actionbar_text: {
     type: 'label',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [HUD_RIGHT, HUD_ARRAYLIST_Y],
+    offset: [-4, 37],
     color: [1.0, 1.0, 1.0, 1.0],
-    shadow: false,
+    shadow: true,
     alpha: 0.0,
     layer: 100
   },

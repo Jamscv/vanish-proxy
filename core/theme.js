@@ -78,8 +78,8 @@ const theme = {
     return `${this.disabledColor}${text}`
   },
 
-  arraylistLine (name, gapText = '') {
-    return `§f${name}${gapText}${this.secondary}▌`
+  arraylistLine (name) {
+    return `§f${name}${this.secondary}▌`
   },
 
   format (str, vars = {}) {
