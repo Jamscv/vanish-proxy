@@ -31,15 +31,21 @@ function measureText (text) {
   return w
 }
 
-/** Right-align names so every suffix bar shares the same right edge. */
+function padGap (targetWidth, currentWidth) {
+  let pad = ''
+  let w = currentWidth
+  while (w + 4 <= targetWidth) {
+    pad += ' '
+    w += 4
+  }
+  return pad
+}
+
+/** Pad after each name so every suffix bar shares the same right edge. */
 function alignArraylistLines (names, formatLine) {
   if (!names.length) return []
   const maxNameW = Math.max(...names.map((name) => measureText(name)))
-  return names.map((name) => {
-    const deficit = maxNameW - measureText(name)
-    const pad = ' '.repeat(Math.max(0, Math.round(deficit / 4)))
-    return formatLine(name, pad)
-  })
+  return names.map((name) => formatLine(name, padGap(maxNameW, measureText(name))))
 }
 
 function padLineToWidth (line, targetWidth) {
