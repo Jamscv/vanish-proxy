@@ -3,6 +3,8 @@
 // Status panel binds to #tip_text via text/tip packets (Lifeboat-safe).
 // ModStatus module clears the panel when the pulse expires.
 
+const theme = require('./theme')
+
 const PANEL_MARKER = 'Paradox'
 const TIP_SHOW_TOKEN = 'Paradox ·'
 const TIP_HIDE_TEXT = '§r§f'
@@ -11,7 +13,7 @@ const KILLAURA_PULSE_MS = 1200
 
 function formatHudText (line) {
   if (!line) return null
-  return `§1§l${PANEL_MARKER}§r\n§1${line}`
+  return `${theme.primary}§l${PANEL_MARKER}§r\n${theme.secondary}${line}`
 }
 
 function sanitizePopupLine (line) {
@@ -28,7 +30,7 @@ function sanitizePopupLine (line) {
 function formatTipText (line) {
   const clean = sanitizePopupLine(line)
   if (!clean) return null
-  return `§1§l${TIP_SHOW_TOKEN}§r §1${clean}`
+  return `${theme.primary}§l${TIP_SHOW_TOKEN}§r ${theme.secondary}${clean}`
 }
 
 function schedulePulseExpiry (player) {

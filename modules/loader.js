@@ -14,7 +14,11 @@ const loaded = []
 const logger = createLogger('Paradox')
 
 const DISABLED = new Set([
-  'loader.js'
+  'loader.js',
+  'lbreach.js',
+  'pickaxespoof.js',
+  'hurtmessages.js'
+  
 ])
 
 let bootstrapped = false

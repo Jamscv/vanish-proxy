@@ -1,11 +1,3 @@
-/**
- * Chat Commands System
- * ─────────────────────────────────────────────────────────────────────────
- * Handles all command registration and dispatch. The command prefix is fully
- * configurable via config.json -> theme.commands.prefix (default ".").
- * All built-in output is themed through core/theme.js.
- */
-
 'use strict'
 
 const theme = require('../core/theme')
@@ -217,7 +209,6 @@ function onDeath (player, fn) {
   player._meteorDeathCallbacks.push(fn)
 }
 
-/** @deprecated Modules stay enabled — use core/death-resync pause instead. */
 function deathDisable (player, _flag, _name) {
   onDeath(player, () => {})
 }
@@ -311,9 +302,6 @@ module.exports = {
         player._lastPos = params.position || params
       }
 
-      // Merge Meteor commands into every available_commands refresh.
-      // available_commands is raw-forwarded when not canceled — skipping a refresh
-      // wipes tab-complete, so we must always cancel + re-queue our merged list.
       if (name === 'available_commands' && params) {
         player._meteorAvailCmdPkt = cloneAvailPacket(params)
         player._meteorServerCommands = player._meteorAvailCmdPkt

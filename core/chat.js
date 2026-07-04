@@ -1,13 +1,22 @@
 'use strict'
 
-const TAG = '§1[Paradox]§r'
+const theme = require('./theme')
+
+function tag () {
+  return `${theme.primary}[Paradox]§r`
+}
 
 function softenGray (text) {
+  const primary = theme.primary
+  const secondary = theme.secondary
   return String(text)
     .replace(/[━»⚔✓☠🎲✦→]/g, '')
-    .replace(/§([0-9a-f])/gi, (match, hex) => {
-      if (hex === '1') return match
-      return '§8'
+    .replace(/§#([0-9A-Fa-f]{6})/g, (match) => match)
+    .replace(/§([0-9a-fk-or])/gi, (match, code) => {
+      const c = code.toLowerCase()
+      if (c === 'a' || c === 'c' || c === '7' || c === '8' || c === 'f' || c === 'l' || c === 'r') return match
+      if (match === primary || match === secondary || match === theme.glow) return match
+      return secondary
     })
 }
 
@@ -19,7 +28,7 @@ function formatSystemText (text) {
   const lines = text.split('\n')
   return lines.map((line) => {
     if (!line.trim()) return line
-    return `${TAG} ${softenGray(line)}`
+    return `${tag()} ${softenGray(line)}`
   }).join('\n')
 }
 
@@ -36,4 +45,4 @@ function sendSystemChat (player, text) {
   })
 }
 
-module.exports = { sendSystemChat, formatSystemText, TAG }
+module.exports = { sendSystemChat, formatSystemText, get tag () { return tag() } }

@@ -1,20 +1,27 @@
 'use strict'
 
-const { TAG } = require('./chat')
+const { hexToMc, gradientText, DEFAULTS: COLOR_DEFAULTS } = require('./colors')
 
 let cfg = null
 
 const DEFAULTS = {
   brand: 'Paradox Network',
-  primary: '§1',
-  secondary: '§1',
-  accent: '§8',
-  highlight: '§8',
-  enabledColor: '§8',
-  disabledColor: '§8',
+  primary: COLOR_DEFAULTS.primary,
+  secondary: COLOR_DEFAULTS.secondary,
+  glow: COLOR_DEFAULTS.glow,
+  accent: '§7',
+  highlight: '§f',
+  enabledColor: '§a',
+  disabledColor: '§c',
   bold: '§l',
   commands: { prefix: '?' },
   messages: { enabledSuffix: '§8ENABLED', disabledSuffix: '§8DISABLED' }
+}
+
+function resolveColor (key, fallbackHex) {
+  const raw = t(key, fallbackHex)
+  if (typeof raw === 'string' && raw.startsWith('§')) return raw
+  return hexToMc(raw)
 }
 
 function init (config) {
@@ -31,16 +38,17 @@ const theme = {
   init,
 
   get brand () { return t('brand', DEFAULTS.brand) },
-  get primary () { return t('primary', DEFAULTS.primary) },
-  get secondary () { return t('secondary', DEFAULTS.secondary) },
+  get primary () { return resolveColor('primary', DEFAULTS.primary) },
+  get secondary () { return resolveColor('secondary', DEFAULTS.secondary) },
+  get glow () { return resolveColor('glow', DEFAULTS.glow) },
   get accent () { return t('accent', DEFAULTS.accent) },
   get highlight () { return t('highlight', DEFAULTS.highlight) },
   get enabledColor () { return t('enabledColor', DEFAULTS.enabledColor) },
   get disabledColor () { return t('disabledColor', DEFAULTS.disabledColor) },
   get bold () { return t('bold', DEFAULTS.bold) },
   get prefix () { return t('commands.prefix', DEFAULTS.commands.prefix) },
-  get tag () { return TAG },
-  get label () { return TAG },
+  get tag () { return `${this.primary}[Paradox]§r` },
+  get label () { return `${this.primary}[Paradox]§r` },
 
   heading (text) {
     return `${this.highlight}${this.bold}${text}`
@@ -68,6 +76,13 @@ const theme = {
 
   error (text) {
     return `${this.disabledColor}${text}`
+  },
+
+  arraylistLine (name, phase = 0) {
+    const primary = t('primary', DEFAULTS.primary)
+    const secondary = t('secondary', DEFAULTS.secondary)
+    const glow = t('glow', DEFAULTS.glow)
+    return gradientText(name, primary, secondary, glow, phase)
   },
 
   format (str, vars = {}) {

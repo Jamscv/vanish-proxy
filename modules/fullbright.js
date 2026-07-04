@@ -27,16 +27,20 @@ module.exports = {
   },
 
   onEnable (relay) {
-    registerCommand('fullbright', 'Night vision (?fullbright on/off)', (player, args) => {
-      const arg = (args[0] || '').toLowerCase()
-      if (arg === 'on') { player._fbEnabled = true; player._fbTick = 19; sendMessage(player, theme.toggle('Fullbright', true)) }
-      else if (arg === 'off') {
-        player._fbEnabled = false
-        if (player._runtimeId) queueClientMobEffect(player, { runtime_entity_id: player._runtimeId, event_id: 'remove', effect_id: NIGHT_VISION_ID, amplifier: 0, particles: false, duration: 0, tick: 0 })
-        sendMessage(player, theme.toggle('Fullbright', false))
-      } else sendMessage(player, theme.line('Fullbright', `is ${theme.status(player._fbEnabled)}`))
+    registerCommand('fullbright', 'Toggle night vision', (player, args) => {
+      player._fbEnabled = !player._fbEnabled
+      
+      if (player._fbEnabled) {
+        if (player._runtimeId) {
+          queueClientMobEffect(player, { runtime_entity_id: player._runtimeId, event_id: 'add', effect_id: NIGHT_VISION_ID, amplifier: 0, particles: false, duration: 360000, tick: 0 })
+        }
+      } else {
+        if (player._runtimeId) {
+          queueClientMobEffect(player, { runtime_entity_id: player._runtimeId, event_id: 'remove', effect_id: NIGHT_VISION_ID, amplifier: 0, particles: false, duration: 0, tick: 0 })
+        }
+      }
+      
+      sendMessage(player, theme.toggle('Fullbright', player._fbEnabled))
     })
   }
 }
-
-

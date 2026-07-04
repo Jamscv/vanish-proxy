@@ -48,11 +48,17 @@ let cfg = {}
 try { cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) } catch (e) {
   console.warn('[build] config.json not readable, using defaults:', e.message)
 }
+const { hexToMc, hexToNormalizedRgb } = require('../core/colors')
+
 const wm = (cfg.theme && cfg.theme.watermark) || {}
 const brand = (cfg.theme && cfg.theme.brand) || 'Paradox Network'
 
-// Single bold dark-blue title — top right (§1 = darkest blue).
-const primary = (cfg.theme && cfg.theme.primary) || '§1'
+const primaryHex = (cfg.theme && cfg.theme.primary) || '#8A2BE2'
+const secondaryHex = (cfg.theme && cfg.theme.secondary) || '#4F7CFF'
+const primary = hexToMc(primaryHex)
+const secondary = hexToMc(secondaryHex)
+const primaryRgb = hexToNormalizedRgb(primaryHex)
+const secondaryRgb = hexToNormalizedRgb(secondaryHex)
 const watermarkText = `${primary}§lPARADOX NETWORK`
 
 // ── Ensure pack directories exist ────────────────────────────────────────
@@ -138,7 +144,7 @@ const hudScreen = {
     anchor_from: 'top_right',
     anchor_to: 'top_right',
     offset: [0, 37],
-    color: [0.45, 0.45, 0.45, 1.0],
+    color: [0.12, 0.12, 0.14, 1.0],
     shadow: true,
     layer: 101
   },
@@ -215,7 +221,7 @@ const hudScreen = {
         meteor_status_border_top: {
           type: 'image',
           texture: 'textures/ui/White',
-          color: [0.04, 0.1, 0.52, 1.0],
+          color: [...primaryRgb, 1.0],
           size: ['100%', '2px'],
           anchor_from: 'top_middle',
           anchor_to: 'top_middle',
@@ -226,7 +232,7 @@ const hudScreen = {
         meteor_status_border_bottom: {
           type: 'image',
           texture: 'textures/ui/White',
-          color: [0.04, 0.1, 0.52, 1.0],
+          color: [...primaryRgb, 1.0],
           size: ['100%', '2px'],
           anchor_from: 'bottom_middle',
           anchor_to: 'bottom_middle',
@@ -237,7 +243,7 @@ const hudScreen = {
         meteor_status_border_left: {
           type: 'image',
           texture: 'textures/ui/White',
-          color: [0.04, 0.1, 0.52, 1.0],
+          color: [...primaryRgb, 1.0],
           size: ['2px', '100%'],
           anchor_from: 'left_middle',
           anchor_to: 'left_middle',
@@ -248,7 +254,7 @@ const hudScreen = {
         meteor_status_border_right: {
           type: 'image',
           texture: 'textures/ui/White',
-          color: [0.04, 0.1, 0.52, 1.0],
+          color: [...primaryRgb, 1.0],
           size: ['2px', '100%'],
           anchor_from: 'right_middle',
           anchor_to: 'right_middle',
@@ -262,7 +268,7 @@ const hudScreen = {
           anchor_from: 'left_middle',
           anchor_to: 'left_middle',
           offset: [7, 0],
-          color: [0.04, 0.1, 0.52, 1.0],
+          color: [...secondaryRgb, 1.0],
           shadow: true,
           layer: 3,
           bindings: [

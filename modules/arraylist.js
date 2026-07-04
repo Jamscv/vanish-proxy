@@ -5,7 +5,7 @@ const theme = require('../core/theme')
 const { alignLinesRight } = require('../core/mc-font-width')
 
 const MODULE_FLAGS = [
-  ['_killauraEnabled',  'KillAura'],
+  ['_kaEnabled',  'KillAura'],
   ['_triggerbotEnabled','TriggerBot'],
   ['_criticalsEnabled',  'Criticals'],
   ['_cflyFlying',       'CreativeFly'],
@@ -24,10 +24,18 @@ const MODULE_FLAGS = [
   ['_tpmineEnabled',    'TpMine'],
   ['_automineEnabled',  'AutoMine'],
   ['_joinAlertEnabled', 'JoinAlerts'],
-  ['_playerCoordsPhase', 'PlayerCoords']
+  ['_playerCoordsPhase', 'PlayerCoords'],
+  ['_infinitereachEnabled', 'InfReach'],
+  ['_tpauraEnabled', 'TPAura'],
+  ['_radarEnabled', 'Radar'],
+  ['_lbreachEnabled', 'LifeboatReach'],
+  ['_damageTextEnabled', 'DamageText'],
+  ['_flyEnabled', 'Fly'],
+  ['_hurtMessagesEnabled', 'HurtMessages'],
+  ['_tpEnabled', 'TpAura'],
+  ['_tpChestEnabled', 'TpChest'],
+  ['_psEnabled', 'PickaxeSpoof']
 ]
-
-const MODULE_COLOR = '§8'
 
 function sendActionBar (player, text) {
   if (!player || typeof player.queue !== 'function') return false
@@ -72,7 +80,8 @@ function buildHUD (player) {
 
   if (active.length === 0) return ''
   active.sort((a, b) => b.length - a.length)
-  const lines = alignLinesRight(active.map((n) => MODULE_COLOR + n))
+  const phase = ((player._alTick || 0) % 48) / 48
+  const lines = alignLinesRight(active.map((n, i) => theme.arraylistLine(n, phase + i * 0.08)))
   return lines.join('\n')
 }
 

@@ -14,26 +14,47 @@ module.exports = {
     player._nofallLastY = 0
 
     player.on('serverbound', (data) => {
-      if (!player._nofallEnabled || isInstantTpFlying(player) ||
-          data.name !== 'player_auth_input' || !data.params) return
+      if (!player._nofallEnabled || isInstantTpFlying(player) || data.name !== 'player_auth_input' || !data.params) return
+
+      // sync with lbreach or infinitereach
+      const isGuarded = (player._lbreachGuardUntil && Date.now() < player._lbreachGuardUntil) ||
+                        (player._infinitereachGuardUntil && Date.now() < player._infinitereachGuardUntil)
+      if (isGuarded) return
+
       player._nofallToggle = !player._nofallToggle
       if (player._nofallToggle) {
         player._nofallLastY = data.params.position?.y || 0
       } else {
         if (data.params.position) data.params.position.y = player._nofallLastY + 0.1
-        if (data.params.delta) { data.params.delta.x = 0; data.params.delta.y = 0; data.params.delta.z = 0 }
+        if (data.params.delta) { 
+          data.params.delta.x = 0
+          data.params.delta.y = 0
+          data.params.delta.z = 0 
+        }
       }
     })
   },
 
   onEnable (relay) {
-    registerCommand('nofall', 'No fall damage (?nofall on/off)', (player, args) => {
+    registerCommand('nofall', 'No fall damage', (player, args) => {
       const arg = (args[0] || '').toLowerCase()
-      if (arg === 'on') { player._nofallEnabled = true; player._nofallToggle = false; sendMessage(player, theme.toggle('NoFall', true)) }
-      else if (arg === 'off') { player._nofallEnabled = false; sendMessage(player, theme.toggle('NoFall', false)) }
-      else sendMessage(player, theme.line('NoFall', `is ${theme.status(player._nofallEnabled)}`))
+      if (arg === 'on') { 
+        player._nofallEnabled = true
+        player._nofallToggle = false
+        sendMessage(player, theme.toggle('NoFall', true)) 
+      } else if (arg === 'off') { 
+        player._nofallEnabled = false
+        sendMessage(player, theme.toggle('NoFall', false)) 
+      } else {
+        sendMessage(player, theme.line('NoFall', `is ${theme.status(player._nofallEnabled)}`))
+      }
+    }, {
+      action: {
+        type: 'enum',
+        enumName: 'NoFallAction',
+        values: ['on', 'off'],
+        optional: false
+      }
     })
   }
 }
-
-

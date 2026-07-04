@@ -19,8 +19,9 @@ const DEFAULTS = {
   },
   theme: {
     brand: 'Paradox Network',
-    primary: '§1',
-    secondary: '§1',
+    primary: '#8A2BE2',
+    secondary: '#4F7CFF',
+    glow: '#B388FF',
     prefix: '?'
   },
   security: {

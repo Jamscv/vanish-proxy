@@ -13,11 +13,14 @@ const WIDTH = {
   '`': 3, 'a': 6, 'b': 6, 'c': 6, 'd': 6, 'e': 6, 'f': 5, 'g': 6,
   'h': 6, 'i': 2, 'j': 6, 'k': 5, 'l': 3, 'm': 6, 'n': 6, 'o': 6,
   'p': 6, 'q': 6, 'r': 6, 's': 6, 't': 4, 'u': 6, 'v': 6, 'w': 6,
-  'x': 6, 'y': 6, 'z': 6, '{': 5, '|': 2, '}': 5, '~': 7
+  'x': 6, 'y': 6, 'z': 6, '{': 5, '|': 2, '}': 5, '~': 7,
+  '▌': 3
 }
 
 function stripFormat (text) {
-  return String(text).replace(/§[0-9a-fk-or]/gi, '')
+  return String(text)
+    .replace(/§#[0-9A-Fa-f]{6}/g, '')
+    .replace(/§[0-9a-fk-or]/gi, '')
 }
 
 function measureText (text) {
