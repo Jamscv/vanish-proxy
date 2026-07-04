@@ -3,8 +3,8 @@
 /**
  * gen-esp-glyph.js — builds resource_pack/font/glyph_F8.png
  *
- * One colored square per storage type (U+F800+): solid fill with a
- * semi-transparent black outline ring and transparent outer margin per cell.
+ * One colored square per storage type (U+F800+): solid fill, uniform
+ * semi-transparent black outline (4px), transparent outer margin per cell.
  */
 
 const fs = require('fs')
@@ -18,8 +18,7 @@ const OUT = path.join(__dirname, '..', 'resource_pack', 'font', 'glyph_F8.png')
 const BORDER = 2
 const OUTLINE = 4
 const OUTLINE_RGB = [0, 0, 0]
-const OUTLINE_ALPHA_INNER = 175
-const OUTLINE_ALPHA_OUTER = 95
+const OUTLINE_ALPHA = 140
 
 const COLORS = [
   /* F800 */ { name: 'chest',     rgb: [225, 145,  40] },
@@ -74,18 +73,8 @@ function fillCell (idx, r, g, b) {
   for (let y = outer; y < outerEnd; y++) {
     for (let x = outer; x < outerEnd; x++) {
       const solid = x >= inner && x < innerEnd && y >= inner && y < innerEnd
-      if (solid) {
-        setPx(x0 + x, y0 + y, [r, g, b], 255)
-        continue
-      }
-      let depth = OUTLINE
-      if (x < inner) depth = Math.min(depth, inner - x)
-      if (x >= innerEnd) depth = Math.min(depth, x - innerEnd + 1)
-      if (y < inner) depth = Math.min(depth, inner - y)
-      if (y >= innerEnd) depth = Math.min(depth, y - innerEnd + 1)
-      const t = (depth - 1) / Math.max(1, OUTLINE - 1)
-      const alpha = Math.round(OUTLINE_ALPHA_INNER + (OUTLINE_ALPHA_OUTER - OUTLINE_ALPHA_INNER) * t)
-      setPx(x0 + x, y0 + y, OUTLINE_RGB, alpha)
+      if (solid) setPx(x0 + x, y0 + y, [r, g, b], 255)
+      else setPx(x0 + x, y0 + y, OUTLINE_RGB, OUTLINE_ALPHA)
     }
   }
 }
