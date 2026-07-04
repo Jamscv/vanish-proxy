@@ -21,10 +21,32 @@ const theme = require('../core/theme')
 const { usageStorageEsp } = require('../core/command-enums')
 const {
   enrichChunkParams,
+  ensurePaletteMap,
   getAirRuntimeId,
   getPalette,
   nameFromRid
 } = require('../core/chunk-scan')
+
+const AIR_BLOCK_NAMES = new Set([
+  'minecraft:air',
+  'minecraft:cave_air',
+  'minecraft:nether_air'
+])
+
+function coerceRid (rid) {
+  if (typeof rid === 'number') return rid
+  if (typeof rid === 'bigint') return Number(rid)
+  if (typeof rid === 'string' && rid !== '') {
+    const p = parseInt(rid, 10)
+    if (!isNaN(p)) return p
+  }
+  return null
+}
+
+function isAirAt (player, rid, blockName) {
+  if (rid === getAirRuntimeId(player)) return true
+  return !!(blockName && AIR_BLOCK_NAMES.has(blockName))
+}
 
 const BASE_FAKE_RID = 900000
 
@@ -122,26 +144,11 @@ module.exports = {
         return
       }
       if (data.name === 'update_block' && data.params?.position) {
-        const p = data.params.position
-        const key = `${Math.floor(p.x)},${Math.floor(p.y)},${Math.floor(p.z)}`
-        const rid = data.params.block_runtime_id
-        if (rid === getAirRuntimeId(player)) {
-          removeEntry(player, key)
-          return
-        }
-        const blockName = nameFromRid(rid, getPalette(player), player?._blockPaletteMap, player)
-        const type = storageTypeFromBlockName(blockName)
-        if (!type) {
-          if (player._seFound.has(key)) removeEntry(player, key)
-          return
-        }
-        if (!player._seEnabled || !player._seTypes[type.id]) return
-        const entry = {
-          x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z),
-          typeId: type.id, label: type.label, color: type.color, glyph: type.glyph
-        }
-        player._seFound.set(key, entry)
-        if (player._sePos && dist(player._sePos, entry) <= player._seRange) spawnMarker(player, key, entry)
+        applyStorageBlockUpdate(player, data.params)
+        return
+      }
+      if (data.name === 'update_sub_chunk_blocks' && data.params) {
+        applyStorageSubChunkBlocks(player, data.params)
         return
       }
 
@@ -300,8 +307,67 @@ function removeEntry (player, key) {
   player._seFound.delete(key)
 }
 
+function applyStorageBlockUpdate (player, params) {
+  const pos = params?.position
+  const rid = coerceRid(params?.block_runtime_id)
+  if (!pos || rid == null) return
+
+  const palette = getPalette(player)
+  const paletteMap = ensurePaletteMap(player)
+  const blockName = nameFromRid(rid, palette, paletteMap, player)
+  const key = `${Math.floor(pos.x)},${Math.floor(pos.y)},${Math.floor(pos.z)}`
+
+  if (isAirAt(player, rid, blockName)) {
+    removeEntry(player, key)
+    return
+  }
+
+  if (!player._seEnabled) return
+
+  const type = storageTypeFromBlockName(blockName)
+  if (!type || !player._seTypes[type.id]) {
+    if (player._seFound.has(key)) removeEntry(player, key)
+    return
+  }
+
+  ingestFound(player, key, {
+    x: Math.floor(pos.x),
+    y: Math.floor(pos.y),
+    z: Math.floor(pos.z),
+    typeId: type.id,
+    label: type.label,
+    color: type.color,
+    glyph: type.glyph
+  })
+}
+
+function applyStorageSubChunkBlocks (player, params) {
+  const baseX = params?.x
+  const baseY = params?.y
+  const baseZ = params?.z
+  if (baseX == null || baseY == null || baseZ == null) return
+  const blocks = [...(params?.blocks || []), ...(params?.extra || [])]
+  for (const b of blocks) {
+    const rel = b?.position
+    const rid = coerceRid(b?.runtime_id)
+    if (!rel || rid == null) continue
+    applyStorageBlockUpdate(player, {
+      position: {
+        x: baseX + rel.x,
+        y: baseY + rel.y,
+        z: baseZ + rel.z
+      },
+      block_runtime_id: rid
+    })
+  }
+}
+
 function ingestFound (player, key, entry) {
-  const had = player._seFound.has(key)
+  const prev = player._seFound.get(key)
+  const had = !!prev
+  if (prev && prev.typeId !== entry.typeId && player._seMarkers.has(key)) {
+    despawn(player, key)
+  }
   player._seFound.set(key, entry)
   if (player._sePos && dist(player._sePos, entry) <= player._seRange && !player._seMarkers.has(key)) {
     spawnMarker(player, key, entry)
