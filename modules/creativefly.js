@@ -2,6 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
+const { usageCreativeFly } = require('../core/command-enums')
 
 const DEFAULT_SPEED = 6
 const DOUBLE_TAP_MS = 300
@@ -82,7 +83,7 @@ module.exports = {
       } else {
         sendMessage(player, theme.line('CreativeFly', 'creativefly on/off/speed <1-10>'))
       }
-    })
+    }, usageCreativeFly())
   }
 }
 

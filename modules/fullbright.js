@@ -2,6 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
+const { usageToggle } = require('../core/command-enums')
 const { queueClientMobEffect } = require('../core/protocol')
 
 const NIGHT_VISION_ID = 16
@@ -41,6 +42,6 @@ module.exports = {
       }
       
       sendMessage(player, theme.toggle('Fullbright', player._fbEnabled))
-    })
+    }, usageToggle())
   }
 }

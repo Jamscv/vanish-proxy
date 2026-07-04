@@ -43,7 +43,8 @@ const COLORS = [
   /* F816 */ { name: 'quartz',    rgb: [240, 235, 220] },
   /* F817 */ { name: 'player_rect_top',    rgb: [180, 80, 230], outline: 'top' },
   /* F818 */ { name: 'player_rect_bottom', rgb: [180, 80, 230], outline: 'bottom' },
-  /* F819 */ { name: 'player_rect_mid',    rgb: [180, 80, 230], outline: 'middle' }
+  /* F819 */ { name: 'player_rect_mid',    rgb: [180, 80, 230], outline: 'middle' },
+  /* F81A */ { name: 'netherwart', rgb: [140, 20, 20] }
 ]
 
 const PALETTE = {

@@ -2,6 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
+const { usageNoClip } = require('../core/command-enums')
 const { patchAuthForItemUse } = require('../core/noslow-auth')
 
 const DEFAULT_SPEED = 6
@@ -96,7 +97,7 @@ module.exports = {
         sendMessage(player, theme.line('NoClip',
           `noclip on/off/speed/verticalspeed <1-10> — ${theme.status(player._noclipFlying)}`))
       }
-    })
+    }, usageNoClip())
   }
 }
 

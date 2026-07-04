@@ -2,6 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
+const { usageToggle } = require('../core/command-enums')
 const { alignLinesRight } = require('../core/mc-font-width')
 
 
@@ -137,7 +138,7 @@ module.exports = {
         const state = player._arraylistEnabled !== false ? 'ON' : 'OFF'
         sendMessage(player, theme.line('Arraylist', `is ${state}`))
       }
-    })
+    }, usageToggle())
   },
 
   onPlayer (player, relay, config) {

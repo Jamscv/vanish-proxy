@@ -2,6 +2,7 @@
 
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
+const { usageSurfaceTp } = require('../core/command-enums')
 const { instantFlight } = require('../core/instant-tp')
 
 const DEFAULT_Y = 90
@@ -91,6 +92,6 @@ module.exports = {
       player._surfaceTpTarget = { x: pos.x, y: targetY, z: pos.z }
       player._surfaceTpPhase = 'flying'
       sendMessage(player, theme.line('SurfaceTp', `→ ${Math.round(pos.x)}, ${targetY}, ${Math.round(pos.z)}`))
-    })
+    }, usageSurfaceTp())
   }
 }

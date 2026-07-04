@@ -1,7 +1,7 @@
 'use strict'
 
 /**
- * Shared command autocomplete enums (boost-style soft_enum + Block icons).
+ * Shared command autocomplete enums (Meteor-style soft_enum + Block icons).
  */
 
 const fs = require('fs')
@@ -27,6 +27,13 @@ const ORE_SHORT_NAMES = [
   'diamond', 'iron', 'gold', 'coal', 'emerald', 'lapis', 'redstone', 'copper', 'quartz', 'debris'
 ]
 
+const STORAGE_TYPE_IDS = [
+  'chest', 'barrel', 'shulker', 'hopper', 'dropper', 'dispenser', 'furnace',
+  'brewing', 'beacon', 'etable', 'bookshelf', 'netherwart', 'echest'
+]
+
+const TRACER_COLORS = ['purple', 'pink', 'red', 'white', 'green', 'blue', 'yellow', 'cyan']
+
 let _allBlockIds = null
 
 function allBlockIds () {
@@ -47,7 +54,7 @@ function usageToggle (paramName = 'action', extra = []) {
   return {
     [paramName]: {
       type: 'enum',
-      enumName: 'MeteorToggle',
+      enumName: 'ParadoxToggle',
       values: [...TOGGLE, ...extra],
       optional: true
     }
@@ -65,7 +72,6 @@ function usageOreBlock (paramName = 'block') {
   }
 }
 
-/** Full vanilla block picker with client icons (~1356 blocks from dragonfly-block-states.json). */
 function usageAllBlocks (paramName = 'block') {
   return {
     [paramName]: {
@@ -77,12 +83,98 @@ function usageAllBlocks (paramName = 'block') {
   }
 }
 
+function usageStorageEsp () {
+  return {
+    action: {
+      type: 'enum',
+      enumName: 'StorageESPAction',
+      values: ['on', 'off', 'tracers', 'range', 'list', 'status', 'clear', ...STORAGE_TYPE_IDS],
+      optional: true
+    },
+    sub: {
+      type: 'enum',
+      enumName: 'ParadoxToggle',
+      values: TOGGLE,
+      optional: true
+    }
+  }
+}
+
+function usageConfig () {
+  return {
+    action: {
+      type: 'enum',
+      enumName: 'ConfigAction',
+      values: ['save', 'load', 'delete', 'del', 'list', 'reset', 'presets'],
+      optional: true
+    },
+    name: {
+      type: 'enum',
+      enumName: 'ConfigName',
+      values: ['paradox', 'default'],
+      optional: true
+    }
+  }
+}
+
+function usageTracers () {
+  return {
+    action: {
+      type: 'enum',
+      enumName: 'TracersAction',
+      values: ['on', 'off', 'range'],
+      optional: true
+    }
+  }
+}
+
+function usageCreativeFly () {
+  return {
+    action: {
+      type: 'enum',
+      enumName: 'CreativeFlyAction',
+      values: ['on', 'off', 'speed'],
+      optional: true
+    }
+  }
+}
+
+function usageNoClip () {
+  return {
+    action: {
+      type: 'enum',
+      enumName: 'NoClipAction',
+      values: ['on', 'off', 'speed', 'verticalspeed', 'vertical', 'vspeed', 'v'],
+      optional: true
+    }
+  }
+}
+
+function usageSurfaceTp () {
+  return {
+    action: {
+      type: 'enum',
+      enumName: 'SurfaceTpAction',
+      values: ['set'],
+      optional: true
+    }
+  }
+}
+
 module.exports = {
   TOGGLE,
   ORE_BLOCK_IDS,
   ORE_SHORT_NAMES,
+  STORAGE_TYPE_IDS,
+  TRACER_COLORS,
   allBlockIds,
   usageToggle,
   usageOreBlock,
-  usageAllBlocks
+  usageAllBlocks,
+  usageStorageEsp,
+  usageConfig,
+  usageTracers,
+  usageCreativeFly,
+  usageNoClip,
+  usageSurfaceTp
 }
