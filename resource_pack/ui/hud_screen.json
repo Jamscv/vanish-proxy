@@ -2,7 +2,7 @@
   "namespace": "hud",
   "meteor_watermark": {
     "type": "label",
-    "text": "§lPARADOX NETWORK",
+    "text": "§#4F7CFF§lPARADOX NETWORK",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
@@ -24,7 +24,7 @@
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      0,
+      -2,
       37
     ],
     "color": [
@@ -34,6 +34,7 @@
       1
     ],
     "shadow": false,
+    "text_alignment": "right",
     "layer": 101
   },
   "hud_actionbar_text": {
@@ -41,7 +42,7 @@
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      0,
+      -2,
       37
     ],
     "color": [
@@ -51,6 +52,7 @@
       1
     ],
     "shadow": false,
+    "text_alignment": "right",
     "alpha": 0,
     "layer": 100
   },

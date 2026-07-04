@@ -59,7 +59,7 @@ const primary = hexToMc(primaryHex)
 const secondary = hexToMc(secondaryHex)
 const primaryRgb = hexToNormalizedRgb(primaryHex)
 const secondaryRgb = hexToNormalizedRgb(secondaryHex)
-const watermarkText = '§lPARADOX NETWORK'
+const watermarkText = `${secondary}§lPARADOX NETWORK`
 
 // ── Ensure pack directories exist ────────────────────────────────────────
 fs.mkdirSync(UI_DIR, { recursive: true })
@@ -68,7 +68,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v26-blue-hud-noshadow'
+const PACK_SCHEMA = 'lifeboat-boost-v27-blue-watermark-arraylist'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -144,9 +144,10 @@ const hudScreen = {
     text: '#hud_actionbar_text_string',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [0, 37],
+    offset: [-2, 37],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: false,
+    text_alignment: 'right',
     layer: 101
   },
 
@@ -155,9 +156,10 @@ const hudScreen = {
     type: 'label',
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [0, 37],
+    offset: [-2, 37],
     color: [1.0, 1.0, 1.0, 1.0],
     shadow: false,
+    text_alignment: 'right',
     alpha: 0.0,
     layer: 100
   },
@@ -315,6 +317,12 @@ const globalVarsPath = path.join(PACK_DIR, 'ui', '_global_variables.json')
 if (fs.existsSync(globalVarsPath)) {
   entries.push({ name: 'ui/_global_variables.json', data: fs.readFileSync(globalVarsPath) })
   console.log('  ✓ bundled ui/_global_variables.json')
+}
+
+const fontMetaPath = path.join(PACK_DIR, 'font', 'font_metadata.json')
+if (fs.existsSync(fontMetaPath)) {
+  entries.push({ name: 'font/font_metadata.json', data: fs.readFileSync(fontMetaPath) })
+  console.log('  ✓ bundled font/font_metadata.json (no text shadow)')
 }
 
 const bundleEsp = process.env.METEOR_PACK_ESP === '1' || process.env.METEOR_PACK_ESP === 'true'

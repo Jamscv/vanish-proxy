@@ -80,7 +80,7 @@ function buildHUD (player) {
 
   if (active.length === 0) return ''
   active.sort((a, b) => b.length - a.length)
-  const lines = alignArraylistLines(active, (name, pad) => theme.arraylistLine(name, pad))
+  const lines = alignArraylistLines(active, (name) => theme.arraylistLine(name))
   return lines.join('\n')
 }
 

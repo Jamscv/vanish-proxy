@@ -31,14 +31,11 @@ function measureText (text) {
   return w
 }
 
-/** Right-align lines; name sits directly against the suffix bar. */
+/** Right-align full lines so every module name + suffix bar shares the same right edge. */
 function alignArraylistLines (names, formatLine) {
   if (!names.length) return []
-  const maxNameW = Math.max(...names.map(measureText))
-  return names.map((name) => {
-    const pad = Math.max(0, Math.floor((maxNameW - measureText(name)) / 4))
-    return formatLine(name, ' '.repeat(pad))
-  })
+  const lines = names.map((name) => formatLine(name))
+  return alignLinesRight(lines)
 }
 
 function padLineToWidth (line, targetWidth) {
