@@ -8,9 +8,8 @@ function tag () {
 
 function stripFormatting (text) {
   return String(text)
-    .replace(/§#([0-9A-Fa-f]{6})/g, '')
-    .replace(/§[0-9a-z]/gi, '')
-    .replace(/§[K-Ok-Or]/g, '')
+    .replace(/§#[0-9A-Fa-f]{6}/g, '')
+    .replace(/§./g, '')
 }
 
 function formatSystemText (text) {
