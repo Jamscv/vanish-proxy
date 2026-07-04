@@ -18,7 +18,8 @@ const OUT = path.join(__dirname, '..', 'resource_pack', 'font', 'glyph_F8.png')
 const BORDER = 2
 const OUTLINE = 4
 const OUTLINE_RGB = [0, 0, 0]
-const OUTLINE_ALPHA = 90
+const OUTLINE_ALPHA_INNER = 175
+const OUTLINE_ALPHA_OUTER = 95
 
 const COLORS = [
   /* F800 */ { name: 'chest',     rgb: [225, 145,  40] },
@@ -77,9 +78,14 @@ function fillCell (idx, r, g, b) {
         setPx(x0 + x, y0 + y, [r, g, b], 255)
         continue
       }
-      const edgeDist = Math.min(x - outer, outerEnd - 1 - x, y - outer, outerEnd - 1 - y)
-      const fade = 0.55 + 0.45 * (edgeDist / Math.max(1, OUTLINE - 1))
-      setPx(x0 + x, y0 + y, OUTLINE_RGB, Math.round(OUTLINE_ALPHA * fade))
+      let depth = OUTLINE
+      if (x < inner) depth = Math.min(depth, inner - x)
+      if (x >= innerEnd) depth = Math.min(depth, x - innerEnd + 1)
+      if (y < inner) depth = Math.min(depth, inner - y)
+      if (y >= innerEnd) depth = Math.min(depth, y - innerEnd + 1)
+      const t = (depth - 1) / Math.max(1, OUTLINE - 1)
+      const alpha = Math.round(OUTLINE_ALPHA_INNER + (OUTLINE_ALPHA_OUTER - OUTLINE_ALPHA_INNER) * t)
+      setPx(x0 + x, y0 + y, OUTLINE_RGB, alpha)
     }
   }
 }
