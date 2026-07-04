@@ -31,15 +31,13 @@ const CONFIG_PATH = path.join(ROOT, 'config.json')
 
 console.log('Building Paradox HUD resource pack...')
 
-// Only regenerate ESP glyphs when explicitly bundling them into the pack zip.
-if (process.env.METEOR_PACK_ESP === '1' || process.env.METEOR_PACK_ESP === 'true') {
-  const glyphScript = path.join(__dirname, 'gen-esp-glyph.js')
-  if (fs.existsSync(glyphScript)) {
-    try {
-      require('child_process').execSync(`node "${glyphScript}"`, { cwd: ROOT, stdio: 'inherit' })
-    } catch (e) {
-      console.warn('[build] gen-esp-glyph.js failed:', e.message)
-    }
+// Regenerate ESP glyph atlas (StorageESP) before each pack build.
+const glyphScript = path.join(__dirname, 'gen-esp-glyph.js')
+if (fs.existsSync(glyphScript)) {
+  try {
+    require('child_process').execSync(`node "${glyphScript}"`, { cwd: ROOT, stdio: 'inherit' })
+  } catch (e) {
+    console.warn('[build] gen-esp-glyph.js failed:', e.message)
   }
 }
 
@@ -78,7 +76,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v32-meteor-boost-hud'
+const PACK_SCHEMA = 'lifeboat-boost-v33-storageesp-glyphs'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -337,15 +335,12 @@ if (fs.existsSync(fontMetaPath)) {
   console.log('  ✓ bundled font/font_metadata.json (no text shadow)')
 }
 
-const bundleEsp = process.env.METEOR_PACK_ESP === '1' || process.env.METEOR_PACK_ESP === 'true'
 const espGlyphPath = path.join(PACK_DIR, 'font', 'glyph_F8.png')
-if (bundleEsp && fs.existsSync(espGlyphPath)) {
+if (fs.existsSync(espGlyphPath)) {
   entries.push({ name: 'font/glyph_F8.png', data: fs.readFileSync(espGlyphPath) })
-  console.log('  ✓ bundled font/glyph_F8.png (METEOR_PACK_ESP=1)')
-} else if (bundleEsp) {
-  console.warn('  ! METEOR_PACK_ESP=1 but glyph_F8.png missing — run node scripts/gen-esp-glyph.js')
+  console.log('  ✓ bundled font/glyph_F8.png (StorageESP glyphs)')
 } else {
-  console.log('  ✓ HUD-only pack (no font — set METEOR_PACK_ESP=1 for StorageESP glyphs)')
+  console.warn('  ! glyph_F8.png missing — run node scripts/gen-esp-glyph.js')
 }
 
 // Force every player through pack download after a rebuild.

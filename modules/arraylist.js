@@ -18,6 +18,7 @@ const MODULE_FLAGS = [
   ['_speedFlyFlying',   'SpeedFly'],
   ['_stashEnabled',     'StashFinder'],
   ['_enemyTpPhase',     'EnemyTp'],
+  ['_seEnabled',        'StorageESP'],
   ['_fbEnabled',        'FullBright'],
   ['_modAlertsEnabled', 'ModAlerts'],
   ['_tracersEnabled',   'Tracers'],

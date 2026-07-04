@@ -1,0 +1,515 @@
+'use strict'
+
+/**
+ * StorageESP — nametag markers on storage / utility blocks.
+ *
+ * Two detection paths:
+ *   • Tile-entity NBT string scan (chests, barrels, shulkers, brewing, beacons,
+ *     enchanting tables, etc.)
+ *   • Chunk palette scan (bookshelves — they're regular blocks, no NBT)
+ *
+ * Each block gets a 2×2 grid of 4 chunky overlapping colored squares as its
+ * marker. Per-type colors live in STORAGE_TYPES.
+ *
+ * .storageesp on / off / <type> [on|off] / range / list / status / clear
+ */
+
+const path = require('path')
+const fs = require('fs')
+const { registerCommand, sendMessage } = require('./chat-commands')
+const theme = require('../core/theme')
+
+const BASE_FAKE_RID = 900000
+
+// Block-palette for bookshelf detection (palette path, not tile-entity).
+let RUNTIME_ID_TO_NAME = null
+try {
+  RUNTIME_ID_TO_NAME = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'block-palette.json'), 'utf8'))
+  if (!Array.isArray(RUNTIME_ID_TO_NAME)) RUNTIME_ID_TO_NAME = null
+} catch (e) { console.error('[StorageESP] block-palette.json missing:', e.message) }
+
+// Each storage type. `paletteOnly: true` means it's a regular block, not a
+// tile entity, so we detect it via the chunk-palette scanner instead of the
+// tile-entity NBT scanner. `glyph` is the pre-colored unicode codepoint
+// from the resource pack's font/glyph_F8.png — color is baked in for the
+// in-world nametag. `color` is the §-code used in chat list/status output.
+const STORAGE_TYPES = [
+  { id: 'chest',     tile: 'Chest',       label: 'Chest',           glyph: '\uF800', color: '§6' },
+  { id: 'barrel',    tile: 'Barrel',      label: 'Barrel',          glyph: '\uF801', color: '§e' },
+  { id: 'shulker',   tile: 'ShulkerBox',  label: 'Shulker Box',     glyph: '\uF802', color: '§d' },
+  { id: 'hopper',    tile: 'Hopper',      label: 'Hopper',          glyph: '\uF803', color: '§7' },
+  { id: 'dropper',   tile: 'Dropper',     label: 'Dropper',         glyph: '\uF804', color: '§7' },
+  { id: 'dispenser', tile: 'Dispenser',   label: 'Dispenser',       glyph: '\uF805', color: '§7' },
+  { id: 'furnace',   tile: 'Furnace',     label: 'Furnace',         glyph: '\uF806', color: '§7' },
+  { id: 'brewing',   tile: 'BrewingStand',label: 'Brewing Stand',   glyph: '\uF807', color: '§d' },
+  { id: 'beacon',    tile: 'Beacon',      label: 'Beacon',          glyph: '\uF808', color: '§b' },
+  { id: 'etable',    tile: 'EnchantTable',label: 'Enchanting Table', glyph: '\uF809', color: '§5' },
+  { id: 'bookshelf', tile: null,          label: 'Bookshelf',        glyph: '\uF80A', color: '§e',
+    paletteOnly: true, blockNames: ['minecraft:bookshelf', 'minecraft:chiseled_bookshelf'] }
+]
+const TILE_TYPES = STORAGE_TYPES.filter(t => !t.paletteOnly)
+const PALETTE_TYPES = STORAGE_TYPES.filter(t => t.paletteOnly)
+const STORAGE_BUFFERS = TILE_TYPES.map(t => ({ ...t, buf: Buffer.from(t.tile, 'utf8') }))
+
+// Build a fast lookup of block-name → type (for the palette-scan path).
+const PALETTE_LOOKUP = new Map()
+for (const t of PALETTE_TYPES) {
+  for (const n of t.blockNames || []) PALETTE_LOOKUP.set(n, t)
+}
+
+const DEFAULT_RANGE = 150
+
+const TRACER_BEADS         = 10
+const TRACER_UPDATE_TICKS  = 2          // 10x/sec at 20tps
+const TRACER_MAX_TARGETS   = 10
+const TRACER_GLYPH         = '▪'
+const TRACER_BASE_RID      = 1500000    // separate space from wireframe markers
+
+module.exports = {
+  name: 'StorageESP',
+  description: 'Wireframe ESP + tracers on storage blocks (.storageesp)',
+
+  onPlayer (player, relay) {
+    if (player._seEnabled === undefined) player._seEnabled = false
+    if (player._seTracersEnabled === undefined) player._seTracersEnabled = false
+    if (!player._seTypes) player._seTypes = {}
+    // Fill in any missing types as ON. This way new types added later
+    // (bookshelf, etc.) default to enabled even for players whose persisted
+    // config was saved before the type existed.
+    for (const t of STORAGE_TYPES) {
+      if (player._seTypes[t.id] === undefined) player._seTypes[t.id] = true
+    }
+    player._seFound = new Map()         // "x,y,z" -> { x, y, z, typeId, label, color }
+    player._seMarkers = new Map()       // "x,y,z" -> [beadRids] (wireframe)
+    player._seTracerLines = new Map()   // "x,y,z" -> [beadRids] (tracer line)
+    player._seNextRid = BASE_FAKE_RID
+    player._seTracerNextRid = TRACER_BASE_RID
+    player._sePos = null
+    player._seRange = DEFAULT_RANGE
+
+    player.on('clientbound', (data) => {
+      if (data.name === 'start_game' || data.name === 'change_dimension' || data.name === 'transfer') {
+        player._seFound.clear(); player._seMarkers.clear(); player._seNextRid = BASE_FAKE_RID
+        clearAllTracers(player); player._seTracerNextRid = TRACER_BASE_RID
+        return
+      }
+      if (!player._seEnabled) return
+      if (data.name === 'level_chunk' && data.params && data.params.payload && data.params.payload.length > 10) {
+        try {
+          // Tile-entity scan — chests, barrels, etc.
+          const found = scanChunk(data.params.payload)
+          for (const f of found) {
+            if (!player._seTypes[f.typeId]) continue
+            const key = `${f.x},${f.y},${f.z}`
+            if (player._seFound.has(key)) continue
+            player._seFound.set(key, f)
+            const d = dist(player._sePos, f)
+            if (d <= player._seRange) spawnMarker(player, key, f)
+            if (player._seFound.size > 3000) {
+              const oldest = player._seFound.keys().next().value
+              despawn(player, oldest); player._seFound.delete(oldest)
+            }
+          }
+
+          // Palette scan — bookshelves (regular blocks, no NBT). Only run
+          // when at least one palette-only type is enabled, since this is
+          // heavier than the string scan.
+          const anyPalette = PALETTE_TYPES.some(t => player._seTypes[t.id])
+          if (anyPalette && data.params.sub_chunk_count > 0 && RUNTIME_ID_TO_NAME) {
+            const blocks = scanChunkForPaletteBlocks(data.params)
+            for (const b of blocks) {
+              if (!player._seTypes[b.typeId]) continue
+              const key = `${b.x},${b.y},${b.z}`
+              if (player._seFound.has(key)) continue
+              player._seFound.set(key, b)
+              const d = dist(player._sePos, b)
+              if (d <= player._seRange) spawnMarker(player, key, b)
+              if (player._seFound.size > 3000) {
+                const oldest = player._seFound.keys().next().value
+                despawn(player, oldest); player._seFound.delete(oldest)
+              }
+            }
+          }
+        } catch (e) {}
+      }
+    })
+
+    player.on('serverbound', (data) => {
+      if (data.name !== 'player_auth_input' || !data.params || !data.params.position) return
+      player._sePos = data.params.position
+      if (!player._seEnabled) return
+      player._seTick = (player._seTick || 0) + 1
+      if (player._seTick % 10 === 0) updateMarkers(player)              // range/type prune ~2x/sec
+      if (player._seTracersEnabled && player._seTick % TRACER_UPDATE_TICKS === 0) updateTracers(player)
+    })
+  },
+
+  onEnable (relay) {
+    registerCommand('storageesp', 'A cheat that shows ESP markers on storage blocks', (player, args) => {
+      const a = (args[0] || '').toLowerCase()
+      if (a === 'on') {
+        player._seEnabled = true
+        sendMessage(player, theme.toggle('StorageESP', true, `— range ${player._seRange}m`))
+      } else if (a === 'off') {
+        player._seEnabled = false
+        despawnAll(player); clearAllTracers(player); player._seFound.clear()
+        sendMessage(player, theme.toggle('StorageESP', false))
+      } else if (a === 'tracers') {
+        const sub = (args[1] || '').toLowerCase()
+        player._seTracersEnabled = sub === 'on' ? true : sub === 'off' ? false : !player._seTracersEnabled
+        if (!player._seTracersEnabled) clearAllTracers(player)
+        sendMessage(player, theme.line('StorageESP', `§7tracers ${player._seTracersEnabled ? '§aON' : '§cOFF'}`))
+      } else if (a === 'range') {
+        const n = parseInt(args[1])
+        if (n >= 10 && n <= 256) { player._seRange = n; sendMessage(player, theme.line('StorageESP', `§7range §f${n}m`)) }
+        else sendMessage(player, theme.error('range 10-256'))
+      } else if (a === 'list') {
+        const lines = [theme.heading('StorageESP Types')]
+        for (const t of STORAGE_TYPES) lines.push(`  ${t.color}${t.label}: ${player._seTypes[t.id] ? '§aON' : '§cOFF'}`)
+        sendMessage(player, lines.join('\n'))
+      } else if (a === 'status') {
+        sendMessage(player, theme.line('StorageESP', `${player._seEnabled ? '§aON' : '§cOFF'} §7· tracers ${player._seTracersEnabled ? '§aON' : '§cOFF'} §7· found §f${player._seFound.size} §7· shown §f${player._seMarkers.size} §7· range §f${player._seRange}m`))
+      } else if (a === 'clear') {
+        despawnAll(player); clearAllTracers(player); player._seFound.clear()
+        sendMessage(player, theme.line('StorageESP', '§7cleared'))
+      } else if (a) {
+        const t = STORAGE_TYPES.find(x => x.id === a)
+        if (!t) { sendMessage(player, theme.error(`types: ${STORAGE_TYPES.map(x => x.id).join(', ')}`)); return }
+        const sub = (args[1] || '').toLowerCase()
+        player._seTypes[t.id] = sub === 'on' ? true : sub === 'off' ? false : !player._seTypes[t.id]
+        sendMessage(player, theme.line('StorageESP', `${t.color}${t.label} §7→ ${player._seTypes[t.id] ? '§aON' : '§cOFF'}`))
+      } else {
+        sendMessage(player, theme.line('StorageESP', '.storageesp on/off/tracers/<type>/range/list/status/clear'))
+      }
+    })
+  }
+}
+
+// ─── Marker spawn/despawn — single pre-colored glyph per block ───────────
+// One armor stand per block, nametag = the type's pre-colored unicode
+// codepoint from font/glyph_F8.png. Color is baked into the glyph texture
+// so no §-color codes are used.
+
+const NAMETAG_OFFSET_Y = 0.5
+
+function spawnMarker (player, key, f) {
+  if (player._seMarkers.has(key)) return
+  if (!player._sePos) return
+  const beads = []
+  const rid = player._seNextRid++
+  const pos = { x: f.x + 0.5, y: f.y + 0.5 - NAMETAG_OFFSET_Y, z: f.z + 0.5 }
+  try {
+    player.queue('add_entity', {
+      unique_id: BigInt(-rid),
+      runtime_id: BigInt(rid),
+      entity_type: 'minecraft:armor_stand',
+      position: pos,
+      velocity: { x: 0, y: 0, z: 0 },
+      pitch: 0, yaw: 0, head_yaw: 0, body_yaw: 0,
+      attributes: [],
+      metadata: [
+        { key: 'flags', type: 'long', value: {
+          no_ai: true,
+          can_show_nametag: true,
+          always_show_nametag: true,
+          affected_by_gravity: false,
+          has_collision: false
+        } },
+        { key: 'nametag',              type: 'string', value: f.glyph },
+        { key: 'scale',                type: 'float',  value: 0.01 },
+        { key: 'boundingbox_width',    type: 'float',  value: 0 },
+        { key: 'boundingbox_height',   type: 'float',  value: 0 },
+        { key: 'always_show_nametag',  type: 'byte',   value: 1 }
+      ],
+      properties: { ints: [], floats: [] },
+      links: []
+    })
+    beads.push(rid)
+  } catch (e) {}
+  player._seMarkers.set(key, beads)
+}
+
+// Re-orient pass dropped — single-glyph nametags don't rotate, no need to
+// tear down + respawn each tick.
+
+function despawn (player, key) {
+  const beads = player._seMarkers.get(key)
+  if (!beads) return
+  for (const rid of beads) {
+    try { player.queue('remove_entity', { entity_id_self: BigInt(-rid) }) } catch (e) {}
+    try { player.queue('remove_entity', { entity_id_self: BigInt(rid) }) } catch (e) {}
+  }
+  player._seMarkers.delete(key)
+}
+
+function despawnAll (player) {
+  for (const [key] of player._seMarkers) despawn(player, key)
+  player._seMarkers.clear()
+}
+
+function updateMarkers (player) {
+  if (!player._sePos) return
+  // Despawn markers that fell out of range.
+  for (const [key] of player._seMarkers) {
+    const f = player._seFound.get(key)
+    if (!f || dist(player._sePos, f) > player._seRange + 16) despawn(player, key)
+  }
+  // Spawn in-range, enabled, not-yet-shown.
+  for (const [key, f] of player._seFound) {
+    if (!player._seTypes[f.typeId]) { if (player._seMarkers.has(key)) despawn(player, key); continue }
+    if (player._seMarkers.has(key)) continue
+    if (dist(player._sePos, f) <= player._seRange) spawnMarker(player, key, f)
+  }
+}
+
+// ─── Storage tracers (per-block bead lines, colored per type) ──────────────
+
+function updateTracers (player) {
+  if (!player._sePos) return
+  // Build candidate list: enabled type, in range, sort by distance.
+  const candidates = []
+  for (const [key, f] of player._seFound) {
+    if (!player._seTypes[f.typeId]) continue
+    const d = dist(player._sePos, f)
+    if (d > player._seRange) continue
+    candidates.push({ key, f, d })
+  }
+  candidates.sort((a, b) => a.d - b.d)
+  if (candidates.length > TRACER_MAX_TARGETS) candidates.length = TRACER_MAX_TARGETS
+
+  // Tear down then redraw — same despawn-respawn pattern as player tracers.
+  clearAllTracers(player)
+  for (const { f } of candidates) spawnTracerLine(player, f)
+}
+
+function spawnTracerLine (player, f) {
+  const key = `${f.x},${f.y},${f.z}`
+  const beads = []
+  // Source: player torso (eye y - 0.62)
+  // Target: block center
+  const sx = player._sePos.x
+  const sy = player._sePos.y - 0.62 - NAMETAG_OFFSET_Y
+  const sz = player._sePos.z
+  const ex = f.x + 0.5
+  const ey = f.y + 0.5 - NAMETAG_OFFSET_Y
+  const ez = f.z + 0.5
+  const tag = `${f.color}§l${TRACER_GLYPH}`
+  for (let i = 0; i < TRACER_BEADS; i++) {
+    const r = (i + 1) / (TRACER_BEADS + 1)
+    const pos = {
+      x: sx + (ex - sx) * r,
+      y: sy + (ey - sy) * r,
+      z: sz + (ez - sz) * r
+    }
+    const rid = player._seTracerNextRid++
+    spawnBeadAt(player, rid, pos, tag)
+    beads.push(rid)
+  }
+  player._seTracerLines.set(key, beads)
+}
+
+function clearAllTracers (player) {
+  for (const [, beads] of player._seTracerLines) {
+    for (const rid of beads) {
+      try { player.queue('remove_entity', { entity_id_self: BigInt(-rid) }) } catch (e) {}
+      try { player.queue('remove_entity', { entity_id_self: BigInt(rid) }) } catch (e) {}
+    }
+  }
+  player._seTracerLines.clear()
+}
+
+// Generic single-bead spawn helper used by the tracer code (the wireframe
+// markers inline their own queue() call to keep that path zero-overhead).
+function spawnBeadAt (player, rid, pos, nametag) {
+  try {
+    player.queue('add_entity', {
+      unique_id: BigInt(-rid),
+      runtime_id: BigInt(rid),
+      entity_type: 'minecraft:armor_stand',
+      position: { x: pos.x, y: pos.y, z: pos.z },
+      velocity: { x: 0, y: 0, z: 0 },
+      pitch: 0, yaw: 0, head_yaw: 0, body_yaw: 0,
+      attributes: [],
+      metadata: [
+        { key: 'flags', type: 'long', value: {
+          no_ai: true,
+          can_show_nametag: true,
+          always_show_nametag: true,
+          affected_by_gravity: false,
+          has_collision: false
+        } },
+        { key: 'nametag',              type: 'string', value: nametag },
+        { key: 'scale',                type: 'float',  value: 0.01 },
+        { key: 'boundingbox_width',    type: 'float',  value: 0 },
+        { key: 'boundingbox_height',   type: 'float',  value: 0 },
+        { key: 'always_show_nametag',  type: 'byte',   value: 1 }
+      ],
+      properties: { ints: [], floats: [] },
+      links: []
+    })
+  } catch (e) {}
+}
+
+// ─── Tile-entity string scan (stashfinder method) ──────────────────────────
+
+function scanChunk (payload) {
+  const results = []
+  for (const t of STORAGE_BUFFERS) {
+    let idx = 0
+    while (idx < payload.length) {
+      const pos = payload.indexOf(t.buf, idx)
+      if (pos === -1) break
+      const region = payload.slice(Math.max(0, pos - 100), Math.min(payload.length, pos + 300))
+      const coords = extractXYZ(region)
+      if (coords) results.push({ x: coords.x, y: coords.y, z: coords.z, typeId: t.id, label: t.label, color: t.color, glyph: t.glyph })
+      idx = pos + t.buf.length
+    }
+  }
+  return results
+}
+
+function extractXYZ (data) {
+  let x = null, y = null, z = null
+  for (let i = 0; i < data.length - 4; i++) {
+    if (data[i] === 0x03 && i + 2 < data.length) {
+      const nameLen = data[i + 1]
+      if (nameLen === 1 && i + 3 <= data.length) {
+        const nc = data[i + 2]
+        const r = readZigzagVarint(data, i + 3)
+        if (r.bytesRead > 0) {
+          if (nc === 0x78 && x === null) x = r.value
+          else if (nc === 0x79 && y === null) y = r.value
+          else if (nc === 0x7A && z === null) z = r.value
+        }
+      }
+    }
+  }
+  if (x !== null && y !== null && z !== null && Math.abs(x) < 30000000 && Math.abs(y) < 512 && Math.abs(z) < 30000000) return { x, y, z }
+  return null
+}
+
+function readZigzagVarint (buf, offset) {
+  let val = 0, shift = 0, n = 0
+  while (true) {
+    if (offset + n >= buf.length) return { value: 0, bytesRead: 0 }
+    const b = buf[offset + n]; n++
+    val |= (b & 0x7F) << shift; shift += 7
+    if ((b & 0x80) === 0) break
+    if (n > 5) return { value: 0, bytesRead: 0 }
+  }
+  return { value: (val >>> 1) ^ -(val & 1), bytesRead: n }
+}
+
+// ─── Palette scanner (for non-tile-entity blocks like bookshelves) ────────
+// Same parser oreesp/automine use. Runs only when a palette-only type is on.
+
+function scanChunkForPaletteBlocks (params) {
+  const chunkX = params.x, chunkZ = params.z, subChunkCount = params.sub_chunk_count, payload = params.payload
+  if (!payload || subChunkCount <= 0) return []
+  const out = []
+  let off = 0
+  for (let sci = 0; sci < subChunkCount; sci++) {
+    if (off >= payload.length) break
+    const sub = parsePalSubChunk(payload, off)
+    if (!sub) break
+    off = sub.end
+    extractPaletteBlocks(sub, chunkX, chunkZ, sub.subY !== undefined ? sub.subY : (sci - 4), out)
+  }
+  return out
+}
+
+function extractPaletteBlocks (sub, chunkX, chunkZ, subY, out) {
+  const baseY = subY * 16
+  const layer = sub.layers[0]
+  if (!layer || layer.indices.length !== 4096 || layer.palette.length === 0) return
+  for (let i = 0; i < 4096; i++) {
+    const block = layer.palette[layer.indices[i]]
+    if (!block || !block.name) continue
+    const t = PALETTE_LOOKUP.get(block.name)
+    if (!t) continue
+    const lx = (i >> 8) & 0xF, lz = (i >> 4) & 0xF, ly = i & 0xF
+    out.push({
+      x: chunkX * 16 + lx,
+      y: baseY + ly,
+      z: chunkZ * 16 + lz,
+      typeId: t.id, label: t.label, color: t.color, glyph: t.glyph
+    })
+  }
+}
+
+function parsePalSubChunk (buf, off) {
+  if (off >= buf.length) return null
+  const version = buf.readUInt8(off++)
+  let layerCount, subY
+  if (version === 1) layerCount = 1
+  else if (version === 8) { if (off >= buf.length) return null; layerCount = buf.readUInt8(off++) }
+  else if (version === 9) { if (off + 1 >= buf.length) return null; layerCount = buf.readUInt8(off++); subY = buf.readInt8(off++) }
+  else return null
+  const layers = []
+  for (let i = 0; i < layerCount; i++) {
+    const l = parsePalStorageLayer(buf, off)
+    if (!l) return null
+    off = l.end
+    layers.push(l)
+  }
+  return { version, subY, layers, end: off }
+}
+
+function parsePalStorageLayer (buf, off) {
+  if (off >= buf.length) return null
+  const flags = buf.readUInt8(off++)
+  const bpb = flags >> 1
+  const isRuntime = (flags & 1) === 1
+  let indices
+  if (bpb === 0) { indices = new Array(4096).fill(0) }
+  else {
+    const blocksPerWord = Math.floor(32 / bpb)
+    const wordCount = Math.ceil(4096 / blocksPerWord)
+    if (off + wordCount * 4 > buf.length) return null
+    indices = new Array(4096)
+    const mask = (1 << bpb) - 1
+    let bi = 0
+    for (let w = 0; w < wordCount; w++) {
+      const word = buf.readUInt32LE(off); off += 4
+      for (let b = 0; b < blocksPerWord && bi < 4096; b++) indices[bi++] = (word >> (bpb * b)) & mask
+    }
+  }
+  let palSize
+  if (isRuntime) {
+    const v = readPalVarInt(buf, off); if (!v) return null
+    palSize = v.value; off = v.end
+  } else { return null /* persistent palette unsupported */ }
+  if (palSize < 0 || palSize > 4096) return null
+  const palette = []
+  for (let i = 0; i < palSize; i++) {
+    const v = readPalZigzag(buf, off); if (!v) return null
+    const name = (RUNTIME_ID_TO_NAME && v.value >= 0 && v.value < RUNTIME_ID_TO_NAME.length) ? RUNTIME_ID_TO_NAME[v.value] : null
+    palette.push({ name: name || ('runtime:' + v.value), rid: v.value })
+    off = v.end
+  }
+  return { bpb, isRuntime, indices, palette, end: off }
+}
+
+function readPalVarInt (buf, off) {
+  let value = 0, shift = 0, n = 0
+  while (true) {
+    if (off + n >= buf.length || n > 5) return null
+    const byte = buf.readUInt8(off + n); n++
+    value |= (byte & 0x7F) << shift; shift += 7
+    if ((byte & 0x80) === 0) break
+  }
+  return { value, end: off + n }
+}
+
+function readPalZigzag (buf, off) {
+  const v = readPalVarInt(buf, off); if (!v) return null
+  return { value: (v.value >>> 1) ^ -(v.value & 1), end: v.end }
+}
+
+function dist (p, b) {
+  if (!p) return Infinity
+  const dx = p.x - b.x, dy = p.y - b.y, dz = p.z - b.z
+  return Math.sqrt(dx * dx + dy * dy + dz * dz)
+}
+
+
