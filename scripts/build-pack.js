@@ -78,7 +78,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v27-modern-hud-proxy-wm'
+const PACK_SCHEMA = 'lifeboat-boost-v28-clean-proxy-hud'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -133,56 +133,23 @@ fs.writeFileSync(
   JSON.stringify(manifest, null, 2)
 )
 
-// ── HUD UI (modern top-right stack: watermark panel + aligned arraylist) ─
+// ── HUD UI (clean top-right stack: watermark label + aligned arraylist) ─
 const HUD_RIGHT = -4
-const HUD_ARRAYLIST_Y = 26
+const HUD_WATERMARK_Y = 8
+const HUD_ARRAYLIST_Y = 22
 
 const hudScreen = {
   namespace: 'hud',
 
-  meteor_watermark_panel: {
-    type: 'panel',
+  meteor_watermark: {
+    type: 'label',
+    text: watermarkText,
     anchor_from: 'top_right',
     anchor_to: 'top_right',
-    offset: [HUD_RIGHT, 6],
-    size: [112, 16],
-    layer: 103,
-    controls: [
-      {
-        wm_bg: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [0.05, 0.05, 0.08, 0.78],
-          size: ['100%', '100%'],
-          anchor_from: 'center',
-          anchor_to: 'center',
-          layer: 1
-        }
-      },
-      {
-        wm_accent: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [...primaryRgb, 1.0],
-          size: ['2px', '100%'],
-          anchor_from: 'right_middle',
-          anchor_to: 'right_middle',
-          layer: 2
-        }
-      },
-      {
-        wm_text: {
-          type: 'label',
-          text: watermarkText,
-          anchor_from: 'right_middle',
-          anchor_to: 'right_middle',
-          offset: [-6, 0],
-          color: [1.0, 1.0, 1.0, 1.0],
-          shadow: true,
-          layer: 3
-        }
-      }
-    ]
+    offset: [HUD_RIGHT, HUD_WATERMARK_Y],
+    color: [1.0, 1.0, 1.0, 1.0],
+    shadow: true,
+    layer: 102
   },
 
   // Top-right module list — proxy right-pads lines to equal pixel width before send.
@@ -335,7 +302,7 @@ const hudScreen = {
         array_name: 'controls',
         operation: 'insert_front',
         value: [
-          { 'meteor_watermark_panel@hud.meteor_watermark_panel': {} },
+          { 'meteor_watermark@hud.meteor_watermark': {} },
           { 'meteor_arraylist@hud.meteor_arraylist': {} },
           { 'meteor_status_panel@hud.meteor_status_panel': {} }
         ]

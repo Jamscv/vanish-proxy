@@ -1,6 +1,6 @@
 'use strict'
 
-const { hexToMc, gradientText, normalizeHex, DEFAULTS: COLOR_DEFAULTS } = require('./colors')
+const { hexToMc, DEFAULTS: COLOR_DEFAULTS } = require('./colors')
 
 let cfg = null
 
@@ -32,11 +32,6 @@ function t (key, fallback) {
   if (!cfg) return fallback
   const v = cfg.get('theme.' + key)
   return v === null || v === undefined ? fallback : v
-}
-
-function themeHex (key, fallback) {
-  const raw = t(key, fallback)
-  return normalizeHex(raw) ? raw : fallback
 }
 
 const theme = {
@@ -83,11 +78,8 @@ const theme = {
     return `${this.disabledColor}${text}`
   },
 
-  arraylistLine (name, leftPad = '', phase = 0) {
-    const primary = themeHex('primary', COLOR_DEFAULTS.primary)
-    const secondary = themeHex('secondary', COLOR_DEFAULTS.secondary)
-    const glow = themeHex('glow', COLOR_DEFAULTS.glow)
-    return `${leftPad}${gradientText(name, primary, secondary, glow, phase)}`
+  arraylistLine (name) {
+    return `§f${name}${this.secondary}▌`
   },
 
   format (str, vars = {}) {
