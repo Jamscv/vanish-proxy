@@ -207,6 +207,7 @@
             1,
             1
           ],
+          "font_scale_factor": 1.2,
           "shadow": false,
           "layer": 3,
           "bindings": [

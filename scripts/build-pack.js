@@ -76,7 +76,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v35-glyphs-only'
+const PACK_SCHEMA = 'lifeboat-boost-v36-glyph-outline'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -265,6 +265,7 @@ const hudScreen = {
           anchor_to: 'top_left',
           offset: [10, 5],
           color: [1.0, 1.0, 1.0, 1.0],
+          font_scale_factor: 1.2,
           shadow: false,
           layer: 3,
           bindings: [
@@ -317,6 +318,12 @@ if (fs.existsSync(espGlyphPath)) {
   console.log('  ✓ bundled font/glyph_F8.png (StorageESP glyphs)')
 } else {
   console.warn('  ! glyph_F8.png missing — run node scripts/gen-esp-glyph.js')
+}
+
+const fontMetaPath = path.join(PACK_DIR, 'font', 'font_metadata.json')
+if (fs.existsSync(fontMetaPath)) {
+  entries.push({ name: 'font/font_metadata.json', data: fs.readFileSync(fontMetaPath) })
+  console.log('  ✓ bundled font/font_metadata.json')
 }
 
 // Force every player through pack download after a rebuild.

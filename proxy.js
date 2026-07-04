@@ -29,9 +29,25 @@ theme.init(config)
 // ─── Pack injection (copied from Meteor for Lifeboat compatibility) ────────
 const PACK_ZIP = path.join(__dirname, 'paradox_pack.zip')
 
+const PACK_REBUILD_SOURCES = [
+  path.join(__dirname, 'scripts', 'build-pack.js'),
+  path.join(__dirname, 'scripts', 'gen-esp-glyph.js'),
+  path.join(__dirname, 'resource_pack', 'font', 'glyph_F8.png'),
+  path.join(__dirname, 'resource_pack', 'font', 'font_metadata.json'),
+  path.join(__dirname, 'resource_pack', 'ui', 'hud_screen.json'),
+  path.join(__dirname, 'config.json')
+]
+
 function needsPackBuild () {
   if (process.env.PARADOX_REBUILD_PACK === '1') return true
   if (!fs.existsSync(PACK_ZIP)) return true
+  let zipMtime = 0
+  try { zipMtime = fs.statSync(PACK_ZIP).mtimeMs } catch (e) { return true }
+  for (const src of PACK_REBUILD_SOURCES) {
+    try {
+      if (fs.existsSync(src) && fs.statSync(src).mtimeMs > zipMtime) return true
+    } catch (e) { /* ignore */ }
+  }
   return false
 }
 

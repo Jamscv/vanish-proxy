@@ -4,6 +4,7 @@
 // ModStatus module clears the panel when the pulse expires.
 
 const theme = require('./theme')
+const { systemTagColor, normalizeChatAscii } = require('./chat')
 
 const PANEL_MARKER = 'PARADOX'
 const TIP_SHOW_TOKEN = 'PARADOX NETWORK'
@@ -13,7 +14,8 @@ const KILLAURA_PULSE_MS = 1200
 
 function formatHudText (line) {
   if (!line) return null
-  return `${theme.primary}§l${PANEL_MARKER}§r ${theme.secondary}§lNETWORK§r\n§7${line}`
+  const c = systemTagColor()
+  return `${c}§l${PANEL_MARKER}§r§f ${c}§lNETWORK§r\n§f${normalizeChatAscii(line)}`
 }
 
 function sanitizePopupLine (line) {
@@ -30,7 +32,8 @@ function sanitizePopupLine (line) {
 function formatTipText (line) {
   const clean = sanitizePopupLine(line)
   if (!clean) return null
-  return `${theme.primary}§lPARADOX§r ${theme.secondary}§lNETWORK§r\n§f${clean}`
+  const c = systemTagColor()
+  return `${c}§lPARADOX§r§f ${c}§lNETWORK§r\n§f${normalizeChatAscii(clean)}`
 }
 
 function schedulePulseExpiry (player) {

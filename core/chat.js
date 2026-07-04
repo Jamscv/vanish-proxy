@@ -13,8 +13,20 @@ function tag () {
   return `${systemTagColor()}[Paradox]§r§f`
 }
 
-function stripFormatting (text) {
+/** Unicode arrows/symbols often render in a smaller fallback font in Bedrock chat. */
+function normalizeChatAscii (text) {
   return String(text)
+    .replace(/\u2192/g, '->')
+    .replace(/\u2190/g, '<-')
+    .replace(/\u2014|\u2013/g, '-')
+    .replace(/\u00BB/g, '>')
+    .replace(/\u00B7/g, '.')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+}
+
+function stripFormatting (text) {
+  return normalizeChatAscii(text)
     .replace(/[\uF800-\uF8FF]/g, '')
     .replace(/§#[0-9A-Fa-f]{6}/g, '')
     .replace(/§./g, '')
@@ -50,4 +62,11 @@ function sendSystemChat (player, text) {
   })
 }
 
-module.exports = { sendSystemChat, formatSystemText, get tag () { return tag() } }
+module.exports = {
+  sendSystemChat,
+  formatSystemText,
+  normalizeChatAscii,
+  stripFormatting,
+  systemTagColor,
+  get tag () { return tag() }
+}

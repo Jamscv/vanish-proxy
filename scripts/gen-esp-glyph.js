@@ -15,10 +15,10 @@ const CELL = 32
 const W = CELL * 16
 const H = CELL * 16
 const OUT = path.join(__dirname, '..', 'resource_pack', 'font', 'glyph_F8.png')
-const BORDER = 3
-const OUTLINE = 3
+const BORDER = 2
+const OUTLINE = 4
 const OUTLINE_RGB = [0, 0, 0]
-const OUTLINE_ALPHA = 170
+const OUTLINE_ALPHA = 200
 
 const COLORS = [
   /* F800 */ { name: 'chest',     rgb: [225, 145,  40] },
