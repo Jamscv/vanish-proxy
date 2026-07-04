@@ -44,8 +44,8 @@ function coerceRid (rid) {
 }
 
 function isAirAt (player, rid, blockName) {
-  if (rid === getAirRuntimeId(player)) return true
-  return !!(blockName && AIR_BLOCK_NAMES.has(blockName))
+  if (blockName) return AIR_BLOCK_NAMES.has(blockName)
+  return rid === getAirRuntimeId(player)
 }
 
 const BASE_FAKE_RID = 900000
@@ -324,9 +324,17 @@ function applyStorageBlockUpdate (player, params) {
 
   if (!player._seEnabled) return
 
+  // Lifeboat subchunk batches often ship runtime IDs before names resolve —
+  // never delete chunk-scanned entries on an unknown ID.
+  if (!blockName) return
+
   const type = storageTypeFromBlockName(blockName)
-  if (!type || !player._seTypes[type.id]) {
+  if (!type) {
     if (player._seFound.has(key)) removeEntry(player, key)
+    return
+  }
+  if (!player._seTypes[type.id]) {
+    if (player._seMarkers.has(key)) despawn(player, key)
     return
   }
 
