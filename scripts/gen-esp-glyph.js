@@ -18,7 +18,8 @@ const OUT = path.join(__dirname, '..', 'resource_pack', 'font', 'glyph_F8.png')
 const BORDER = 2
 const OUTLINE = 4
 const OUTLINE_RGB = [0, 0, 0]
-const OUTLINE_ALPHA = 115
+// ~175 reads visible in-world at nametag scale; below ~130 the ring disappears.
+const OUTLINE_ALPHA = 175
 
 const COLORS = [
   /* F800 */ { name: 'chest',     rgb: [225, 145,  40] },
