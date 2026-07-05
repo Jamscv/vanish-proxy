@@ -1,11 +1,27 @@
 'use strict'
 
 /**
- * Bedrock / Orion-style block aim for mining — eye position to block center,
- * dominant-axis face pick (same math as utils/blockutil.js).
+ * Lifeboat / Orion mining aim — auth position is eye height (not feet).
+ * Sets pitch, yaw, interact_rotation, and camera_orientation on each break tick.
  */
 
-const EYE_HEIGHT = 1.62
+const { rotToCameraOrientation } = require('./combat-target')
+
+// Lifeboat PlayerAuthInput.position.y is eye height (see combat-target.js).
+const AUTH_POS_IS_EYE = true
+const FEET_EYE_OFFSET = 1.62
+
+// Stand ~1 block south of ore, eye just above block top (not inside the ore).
+const MINE_STAND_Y_ABOVE = 1.02
+const MINE_STAND_Z_OFFSET = 1.62
+
+function eyeFromAuth (playerPos) {
+  return {
+    x: playerPos.x,
+    y: playerPos.y + (AUTH_POS_IS_EYE ? 0 : FEET_EYE_OFFSET),
+    z: playerPos.z
+  }
+}
 
 function blockCenter (block) {
   const x = typeof block.x === 'number' ? block.x : 0
@@ -22,11 +38,11 @@ function blockCenter (block) {
 }
 
 function lookAtBlock (playerPos, block) {
-  const eyeY = playerPos.y + EYE_HEIGHT
+  const eye = eyeFromAuth(playerPos)
   const center = blockCenter(block)
-  const dx = center.x - playerPos.x
-  const dy = center.y - eyeY
-  const dz = center.z - playerPos.z
+  const dx = center.x - eye.x
+  const dy = center.y - eye.y
+  const dz = center.z - eye.z
   const horiz = Math.sqrt(dx * dx + dz * dz)
   return {
     yaw: (Math.atan2(-dx, dz) * 180) / Math.PI,
@@ -36,7 +52,7 @@ function lookAtBlock (playerPos, block) {
 
 /** Bedrock BlockFace: 0=down, 1=up, 2=north, 3=south, 4=east, 5=west */
 function pickBlockFace (playerPos, block) {
-  const eye = { x: playerPos.x, y: playerPos.y + EYE_HEIGHT, z: playerPos.z }
+  const eye = eyeFromAuth(playerPos)
   const center = blockCenter(block)
   const dx = eye.x - center.x
   const dy = eye.y - center.y
@@ -55,7 +71,18 @@ function applyMiningLook (authParams, playerPos, block) {
   authParams.pitch = angles.pitch
   authParams.yaw = angles.yaw
   authParams.head_yaw = angles.yaw
+  authParams.interact_rotation = { x: angles.pitch, z: angles.yaw }
+  authParams.camera_orientation = rotToCameraOrientation(angles.pitch, angles.yaw)
   return angles
+}
+
+/** Orion-style stand beside ore (south offset), not inside the block column. */
+function mineStandPos (ore) {
+  return {
+    x: ore.x + 0.5,
+    y: ore.y + MINE_STAND_Y_ABOVE,
+    z: ore.z + MINE_STAND_Z_OFFSET
+  }
 }
 
 function queuePickaxeSwing (player) {
@@ -72,10 +99,15 @@ function queuePickaxeSwing (player) {
 }
 
 module.exports = {
-  EYE_HEIGHT,
+  AUTH_POS_IS_EYE,
+  FEET_EYE_OFFSET,
+  MINE_STAND_Y_ABOVE,
+  MINE_STAND_Z_OFFSET,
+  eyeFromAuth,
   blockCenter,
   lookAtBlock,
   pickBlockFace,
   applyMiningLook,
+  mineStandPos,
   queuePickaxeSwing
 }

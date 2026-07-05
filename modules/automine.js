@@ -11,7 +11,7 @@ const { syncPlayerRids } = require('../core/player-rid')
 const { ensureTracker, registerOreConsumer } = require('./ore-tracker')
 const { instantFlight } = require('../core/instant-tp')
 const { prepareInstantTp, scheduleReleaseInstantTp } = require('../core/tp-prep')
-const { applyMiningLook, pickBlockFace, queuePickaxeSwing } = require('../core/mining-aim')
+const { applyMiningLook, pickBlockFace, queuePickaxeSwing, mineStandPos } = require('../core/mining-aim')
 
 let RUNTIME_ID_TO_NAME = null
 try {
@@ -30,7 +30,7 @@ const ORE_NAMES = new Set([
 
 const LAVA_NAMES = new Set(['minecraft:lava', 'minecraft:flowing_lava', 'minecraft:bedrock', 'minecraft:gravel'])
 const AIR_RUNTIME_ID = 13080
-const TARGET_Y_OFFSET = 0.5
+
 const RECENT_VISIT_WINDOW_MS = 1500
 const MIN_TP_DISTANCE = 1.5
 const MAX_PACKET_STEP = 3.0
@@ -133,7 +133,7 @@ function tryClearHeadBlocks (player, authParams, des) {
       continue
     }
 
-    const face = pickBlockFace(player._amPos, slot)
+    const face = pickBlockFace(authParams.position, slot)
     const done = breakBlock(player, authParams, slot, face, player._amBodyMiningState, HEAD_BREAK_MS, des)
     if (done) {
       player._amKnownAir.add(k)
@@ -433,7 +433,7 @@ module.exports = {
           return
         }
 
-        const face = pickBlockFace(player._amPos, block)
+        const face = pickBlockFace(data.params.position, block)
         const done = breakBlock(player, data.params, block, face, player._miningState, BREAK_DURATION_MS, des)
         if (done) {
           const key = `${block.x},${block.y},${block.z}`
@@ -680,9 +680,10 @@ function startTpToNearestOre (player, authParams) {
       const key = `${ore.x},${ore.y},${ore.z}`
       if (recent && recent.key === key && now - recent.t < RECENT_VISIT_WINDOW_MS) continue
 
-      const targetX = ore.x + 0.5
-      const targetY = ore.y + TARGET_Y_OFFSET
-      const targetZ = ore.z + 0.5
+      const stand = mineStandPos(ore)
+      const targetX = stand.x
+      const targetY = stand.y
+      const targetZ = stand.z
       const txFloor = Math.floor(targetX)
       const tyFloor = Math.floor(targetY)
       const tzFloor = Math.floor(targetZ)
@@ -734,11 +735,7 @@ function startTpToNearestOre (player, authParams) {
   bestVein.unshift(bestOreInVein)
   player._automineVein = bestVein
   player._amLandOre = { x: bestOreInVein.x, y: bestOreInVein.y, z: bestOreInVein.z }
-  player._amTarget = {
-    x: bestOreInVein.x + 0.5,
-    y: bestOreInVein.y + TARGET_Y_OFFSET,
-    z: bestOreInVein.z + 0.5
-  }
+  player._amTarget = mineStandPos(bestOreInVein)
   prepareInstantTp(player, 'automine')
   player._flyArrive = 'mining'
   player._amPhase = 'flying'
