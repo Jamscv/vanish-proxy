@@ -3,75 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Paradox Network</title>
+  <title>Paradox Network — Lifeboat Bedrock Client</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=5">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=6">
 </head>
 <body>
-  <div class="bg bg-gradient"></div>
-  <div class="bg bg-grid"></div>
+  <div class="bg bg-aurora"></div>
+  <div class="bg bg-mesh"></div>
   <div class="bg bg-noise"></div>
-  <div class="bg bg-orb bg-orb-1"></div>
-  <div class="bg bg-orb bg-orb-2"></div>
+  <div class="bg bg-beam"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <section class="hero fade-in">
+      <section class="intro">
         <div>
-          <div class="badge-row">
-            <span class="badge badge-live">Lifeboat live</span>
-            <span class="badge badge-violet">Bedrock 1.26.30</span>
-            <span class="badge">20+ modules</span>
+          <p class="eyebrow reveal">
+            <span class="eyebrow-dot"></span>
+            Lifeboat · Bedrock 1.26.30
+          </p>
+          <h1 class="intro-title reveal reveal-delay-1">
+            <span class="line">Own every</span>
+            <span class="line">
+              <span class="intro-rotate">
+                <span>fight.</span>
+                <span>mine.</span>
+                <span>move.</span>
+              </span>
+            </span>
+            <span class="line">on Lifeboat.</span>
+          </h1>
+          <p class="lead reveal reveal-delay-2">Paradox is the Bedrock client built for Lifeboat — KillAura, AutoMine, Fly, ESP, and 20+ modules ready when you are. Sign up, link your account in two minutes, and join at <span class="mono">play.paradoxnetwork.online:19132</span>.</p>
+          <div class="intro-actions reveal reveal-delay-3">
+            <a class="btn btn-hero btn-ripple" href="/register">
+              <span class="icon icon-lg" id="hero-play-icon"></span>
+              Start playing
+            </a>
+            <a class="btn btn-outline btn-lg btn-ripple" href="/features">Browse modules</a>
           </div>
-          <h1>Bedrock proxy with <span class="text-gradient">pack injection</span></h1>
-          <p class="lead">Paradox routes your client through <span class="mono">play.paradoxnetwork.online:19132</span> before Lifeboat — pushing a custom resource pack for OreESP, StorageESP, and HUD overlays, then handing you off once your web account, Bedrock gamertag, and Microsoft sign-in all match. Create a Paradox account here, pick Lifeboat, arm your gamertag on the dashboard, join the void lobby, disconnect with your code, and run <span class="cmd-chip">/?link &lt;code&gt;</span> in chat. After Microsoft auth, modules unlock on the real server. Every cheat command uses the <span class="cmd-chip">/?</span> prefix — start with <span class="cmd-chip">/?disabler on</span> on Lifeboat.</p>
-          <div class="gap-1 mt-2">
-            <a class="btn btn-primary btn-lg" href="/register">Get started</a>
-            <a class="btn btn-secondary btn-lg" href="/features">Module list</a>
-          </div>
-          <div class="hero-stats">
-            <div class="hero-stat">
-              <span class="hero-stat-val">1.26.30</span>
-              <span class="hero-stat-label">Protocol</span>
+          <div class="intro-meta reveal reveal-delay-4">
+            <div class="intro-meta-item">
+              <strong>20+</strong>
+              <span>Modules</span>
             </div>
-            <div class="hero-stat">
-              <span class="hero-stat-val">Lifeboat</span>
-              <span class="hero-stat-label">Server mode</span>
+            <div class="intro-meta-item">
+              <strong>Lifeboat</strong>
+              <span>Server mode</span>
             </div>
-            <div class="hero-stat">
-              <span class="hero-stat-val">/?</span>
-              <span class="hero-stat-label">Command prefix</span>
+            <div class="intro-meta-item">
+              <strong>2 min</strong>
+              <span>Setup time</span>
             </div>
           </div>
         </div>
-        <div class="hero-visual">
-          <div class="hero-orb-wrap">
-            <div class="hero-orb-glow"></div>
-            <div class="hero-orb-ring"></div>
-            <img class="hero-logo" src="/assets/paradox.png" alt="Paradox Network">
+        <div class="intro-stage reveal reveal-delay-2">
+          <div class="orbit-stage">
+            <div class="orbit-ring orbit-ring-1"></div>
+            <div class="orbit-ring orbit-ring-2"></div>
+            <div class="orbit-ring orbit-ring-3"></div>
+            <div class="orbit-glow"></div>
+            <img class="orbit-logo" src="/assets/paradox.png" alt="Paradox Network">
+            <span class="orbit-chip orbit-chip-1">KillAura</span>
+            <span class="orbit-chip orbit-chip-2">AutoMine</span>
+            <span class="orbit-chip orbit-chip-3">Fly</span>
+            <span class="orbit-chip orbit-chip-4">OreESP</span>
+            <span class="orbit-chip orbit-chip-5">BlockTP</span>
           </div>
         </div>
       </section>
 
-      <section class="steps-row">
-        <div class="step-card fade-in fade-in-delay-1">
-          <span class="step-card-num">1</span>
-          <h3>Paradox account</h3>
-          <p class="text-sm text-muted">Register with username, email, and password. This is your Paradox identity — not your Xbox gamertag and not your Microsoft login. It gates dashboard access and ties your in-game session to the proxy whitelist.</p>
+      <section class="marquee-section reveal">
+        <div class="marquee">
+          <div class="marquee-track">
+            <span class="marquee-pill hot">KillAura</span><span class="marquee-pill">Aimbot</span><span class="marquee-pill">Tracers</span><span class="marquee-pill hot">AutoMine</span><span class="marquee-pill">OreESP</span><span class="marquee-pill">StorageESP</span><span class="marquee-pill hot">Fly</span><span class="marquee-pill">BlockTP</span><span class="marquee-pill">Noclip</span><span class="marquee-pill">NoFall</span><span class="marquee-pill">AutoChest</span><span class="marquee-pill">Radar</span><span class="marquee-pill">Arraylist</span><span class="marquee-pill">Fullbright</span>
+            <span class="marquee-pill hot">KillAura</span><span class="marquee-pill">Aimbot</span><span class="marquee-pill">Tracers</span><span class="marquee-pill hot">AutoMine</span><span class="marquee-pill">OreESP</span><span class="marquee-pill">StorageESP</span><span class="marquee-pill hot">Fly</span><span class="marquee-pill">BlockTP</span><span class="marquee-pill">Noclip</span><span class="marquee-pill">NoFall</span><span class="marquee-pill">AutoChest</span><span class="marquee-pill">Radar</span><span class="marquee-pill">Arraylist</span><span class="marquee-pill">Fullbright</span>
+          </div>
         </div>
-        <div class="step-card fade-in fade-in-delay-2">
-          <span class="step-card-num">2</span>
-          <h3>Lifeboat mode</h3>
-          <p class="text-sm text-muted">Choose Lifeboat before the dashboard opens. Paradox is built for multiple destinations; Lifeboat is live now with pack injection, disabler support, and the full module loader. Your selection locks module defaults for that server.</p>
+      </section>
+
+      <section class="section-head reveal">
+        <h2>Built for <span class="text-grad">Lifeboat</span></h2>
+        <p class="lead">Three advantages. One client. Everything toggles in-game with <span class="cmd-chip">/?</span> commands.</p>
+      </section>
+
+      <div class="pillars reveal-stagger">
+        <div class="card card-hover pillar cat-combat">
+          <div class="icon-box" id="pillar-combat"></div>
+          <h3>Dominate PvP</h3>
+          <p class="text-sm text-muted">KillAura, Aimbot, and Tracers give you the edge in every fight. See players through walls, lock on instantly, and never lose a trade.</p>
         </div>
-        <div class="step-card fade-in fade-in-delay-3">
-          <span class="step-card-num">3</span>
-          <h3>Void lobby → Lifeboat</h3>
-          <p class="text-sm text-muted">Enter your exact Bedrock gamertag and arm a link session. Join the proxy — you'll land in a void lobby and disconnect with a one-time code. Reconnect, type <span class="cmd-chip">/?link ABCDEF</span>, complete Microsoft device auth, then join again for pack download and Lifeboat transfer.</p>
+        <div class="card card-hover pillar cat-mining">
+          <div class="icon-box" id="pillar-mining"></div>
+          <h3>Mine smarter</h3>
+          <p class="text-sm text-muted">AutoMine strips entire ore veins while you watch. OreESP and StorageESP highlight every valuable block and hidden chest on the map.</p>
         </div>
+        <div class="card card-hover pillar cat-move">
+          <div class="icon-box" id="pillar-move"></div>
+          <h3>Move freely</h3>
+          <p class="text-sm text-muted">Fly, BlockTP, and Noclip let you go anywhere on Lifeboat. No fall damage, no walls, no limits — just toggle and go.</p>
+        </div>
+      </div>
+
+      <section class="section-head reveal">
+        <h2>Get in <span class="text-grad">three steps</span></h2>
+        <p class="lead">No complicated setup. Create your account, pick Lifeboat, and you're ready to play.</p>
+      </section>
+
+      <div class="steps-strip reveal">
+        <div class="step-strip-item">
+          <div class="step-strip-num">01</div>
+          <h3>Create account</h3>
+          <p class="text-sm text-muted">Sign up on the website with a username and email. Takes thirty seconds.</p>
+        </div>
+        <div class="step-strip-item">
+          <div class="step-strip-num">02</div>
+          <h3>Link & verify</h3>
+          <p class="text-sm text-muted">Pick Lifeboat, enter your gamertag, and confirm your Microsoft sign-in from the dashboard.</p>
+        </div>
+        <div class="step-strip-item">
+          <div class="step-strip-num">03</div>
+          <h3>Play Lifeboat</h3>
+          <p class="text-sm text-muted">Join <span class="mono">play.paradoxnetwork.online:19132</span> and every module is yours. Type <span class="cmd-chip">/?help</span> in chat.</p>
+        </div>
+      </div>
+
+      <section class="cta-banner reveal">
+        <h2>Ready to run Lifeboat?</h2>
+        <p>Join players already using Paradox. Free to sign up — full module access after linking.</p>
+        <a class="btn btn-hero btn-ripple" href="/register">Create your account</a>
       </section>
     </main>
     <footer class="container footer">
@@ -79,10 +140,19 @@
       <div class="footer-links">
         <a href="/features">Modules</a>
         <a href="/register">Sign up</a>
+        <a href="/login">Log in</a>
       </div>
     </footer>
   </div>
-  <script src="/assets/site.js?v=5"></script>
-  <script>Site.initPage('home')</script>
+  <script src="/assets/icons.js?v=6"></script>
+  <script src="/assets/motion.js?v=6"></script>
+  <script src="/assets/site.js?v=6"></script>
+  <script>
+    Site.initPage('home')
+    document.getElementById('hero-play-icon').innerHTML = Icons.svg('play')
+    document.getElementById('pillar-combat').innerHTML = Icons.svg('sword')
+    document.getElementById('pillar-mining').innerHTML = Icons.svg('pickaxe')
+    document.getElementById('pillar-move').innerHTML = Icons.svg('wings')
+  </script>
 </body>
 </html>

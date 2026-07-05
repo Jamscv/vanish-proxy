@@ -1,7 +1,7 @@
 const NAV = [
-  { href: '/', label: 'Home', id: 'home' },
-  { href: '/features', label: 'Features', id: 'features', hideSm: true },
-  { href: '/connect', label: 'Connect', id: 'connect', hideSm: true, linkedOnly: true }
+  { href: '/', label: 'Home', id: 'home', icon: 'home' },
+  { href: '/features', label: 'Modules', id: 'features', icon: 'modules', hideSm: true },
+  { href: '/connect', label: 'Connect', id: 'connect', icon: 'signal', hideSm: true, linkedOnly: true }
 ]
 
 function consumeBoot () {
@@ -17,12 +17,14 @@ function renderNav (activeId, mountId = 'nav-root') {
 
   const boot = window.__PX_BOOT__
   const linked = !!(boot?.minecraft?.name)
+  const I = window.Icons
 
   const links = NAV
     .filter(n => !n.linkedOnly || linked)
-    .map(n =>
-      `<a class="nav-link${n.hideSm ? ' hide-sm' : ''}${n.id === activeId ? ' active' : ''}" href="${n.href}">${n.label}</a>`
-    ).join('')
+    .map(n => {
+      const ic = I ? I.icon(n.icon, 'icon') : ''
+      return `<a class="nav-link${n.hideSm ? ' hide-sm' : ''}${n.id === activeId ? ' active' : ''}" href="${n.href}">${ic}${n.label}</a>`
+    }).join('')
 
   el.innerHTML = `
     <header class="nav">
@@ -30,15 +32,15 @@ function renderNav (activeId, mountId = 'nav-root') {
         <span class="brand-mark">
           <img src="/assets/paradox.png" alt="" width="40" height="40">
         </span>
-        <span class="brand-text">
+        <span>
           <span class="brand-name">Paradox</span>
-          <span class="brand-tag">Network</span>
+          <span class="brand-sub">Network</span>
         </span>
       </a>
-      <nav class="nav-links">
+      <div class="nav-center">
         ${links}
         <span class="nav-end" id="nav-auth"></span>
-      </nav>
+      </div>
     </header>
   `
   refreshNavAuth()
@@ -68,7 +70,7 @@ async function refreshNavAuth () {
   if (boot) {
     const name = boot.username || boot.email?.split('@')[0] || 'Account'
     const dest = boot.serverMode ? '/dashboard' : '/servers'
-    slot.innerHTML = `<a class="btn btn-ghost btn-sm" href="${dest}">@${name}</a>`
+    slot.innerHTML = `<a class="btn btn-ghost btn-sm btn-ripple" href="${dest}">@${name}</a>`
     return
   }
 
@@ -77,15 +79,15 @@ async function refreshNavAuth () {
     if (data?.authenticated) {
       const name = data.username || data.email?.split('@')[0] || 'Account'
       const dest = data.serverMode ? '/dashboard' : '/servers'
-      slot.innerHTML = `<a class="btn btn-ghost btn-sm" href="${dest}">@${name}</a>`
+      slot.innerHTML = `<a class="btn btn-ghost btn-sm btn-ripple" href="${dest}">@${name}</a>`
     } else {
       slot.innerHTML = `
-        <a class="btn btn-ghost btn-sm" href="/login">Log in</a>
-        <a class="btn btn-primary btn-sm" href="/register">Sign up</a>
+        <a class="btn btn-ghost btn-sm btn-ripple" href="/login">Log in</a>
+        <a class="btn btn-primary btn-sm btn-ripple" href="/register">Sign up</a>
       `
     }
   } catch (e) {
-    slot.innerHTML = `<a class="btn btn-primary btn-sm" href="/login">Log in</a>`
+    slot.innerHTML = `<a class="btn btn-primary btn-sm btn-ripple" href="/login">Log in</a>`
   }
 }
 
@@ -177,7 +179,7 @@ async function copyText (text) {
 }
 
 function showConnectNav (show) {
-  const link = document.querySelector('.nav-links a[href="/connect"]')
+  const link = document.querySelector('.nav-center a[href="/connect"]')
   if (link) link.style.display = show ? '' : 'none'
 }
 

@@ -7,37 +7,40 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=5">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=6">
 </head>
 <body>
-  <div class="bg bg-gradient"></div>
-  <div class="bg bg-grid"></div>
+  <div class="bg bg-aurora"></div>
+  <div class="bg bg-mesh"></div>
   <div class="bg bg-noise"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <header class="page-head fade-in">
-        <div class="badge-row">
-          <span class="badge badge-violet">Step 1</span>
-          <span class="badge">Server mode</span>
-        </div>
-        <h1>Where are you <span class="text-gradient">playing?</span></h1>
-        <p class="lead">Pick your destination before the dashboard opens. Each mode configures which upstream server Paradox forwards you to, which disabler profile loads, and which modules are tuned for that environment. Lifeboat is live on Bedrock 1.26.30 — additional servers will appear here as they launch.</p>
+      <header class="page-head reveal">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Step 1 · Choose your server</p>
+        <h1>Where do you <span class="text-grad">play?</span></h1>
+        <p class="lead">Pick your server mode. Paradox loads the right modules and settings for where you're headed. Lifeboat is live now — more servers coming soon.</p>
       </header>
 
-      <div id="server-grid" style="margin-bottom:2.5rem;"></div>
+      <div id="server-grid" class="reveal reveal-delay-1" style="margin-bottom:2.5rem;"></div>
 
-      <div class="text-center fade-in fade-in-delay-2">
-        <button class="btn btn-primary btn-lg" id="btn-continue" type="button" disabled>
+      <div class="text-center reveal reveal-delay-2">
+        <button class="btn btn-hero btn-ripple" id="btn-continue" type="button" disabled>
+          <span class="icon" id="continue-icon"></span>
           Continue to dashboard
         </button>
-        <p class="text-sm text-muted mt-1" id="select-hint">Select Lifeboat to open gamertag linking and Microsoft auth</p>
+        <p class="text-sm text-muted mt-1" id="select-hint">Select Lifeboat to continue</p>
       </div>
     </main>
   </div>
-  <script src="/assets/site.js?v=5"></script>
-  <script src="/assets/servers.js?v=5"></script>
-  <script>Site.initPage('servers')</script>
+  <script src="/assets/icons.js?v=6"></script>
+  <script src="/assets/motion.js?v=6"></script>
+  <script src="/assets/site.js?v=6"></script>
+  <script src="/assets/servers.js?v=6"></script>
+  <script>
+    Site.initPage('servers')
+    document.getElementById('continue-icon').innerHTML = Icons.svg('arrow')
+  </script>
 </body>
 </html>

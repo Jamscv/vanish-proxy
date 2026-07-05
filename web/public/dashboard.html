@@ -7,122 +7,145 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=5">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=6">
 </head>
 <body>
-  <div class="bg bg-gradient"></div>
-  <div class="bg bg-grid"></div>
+  <div class="bg bg-aurora"></div>
+  <div class="bg bg-mesh"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <header class="page-head fade-in">
+      <header class="page-head reveal">
         <div class="page-head-row">
           <div>
-            <div class="badge-row" style="margin-bottom:0.75rem;">
-              <span class="badge badge-violet">Dashboard</span>
-            </div>
-            <h1>Hello, <span id="user-name" class="text-gradient">…</span></h1>
-            <p class="text-sm text-muted" style="margin-top:0.5rem;">Mode: <strong id="server-name" style="color:var(--text);">…</strong> — complete each step below to unlock the proxy whitelist and Lifeboat transfer.</p>
+            <p class="eyebrow" style="margin-bottom:0.75rem;"><span class="eyebrow-dot"></span> Your dashboard</p>
+            <h1>Hey, <span id="user-name" class="text-grad">…</span></h1>
+            <p class="text-sm text-muted" style="margin-top:0.5rem;">Playing <strong id="server-name" style="color:var(--text);">…</strong> — finish the steps below to start on Lifeboat.</p>
           </div>
           <div class="gap-1">
-            <button class="btn btn-ghost btn-sm" id="btn-change-server" type="button">Change server</button>
-            <button class="btn btn-ghost btn-sm" id="btn-logout" type="button">Sign out</button>
+            <button class="btn btn-ghost btn-sm btn-ripple" id="btn-change-server" type="button">
+              <span class="icon" id="ico-server"></span> Change server
+            </button>
+            <button class="btn btn-ghost btn-sm btn-ripple" id="btn-logout" type="button">
+              <span class="icon" id="ico-logout"></span> Sign out
+            </button>
           </div>
         </div>
       </header>
 
-      <div class="stepper fade-in fade-in-delay-1">
+      <div class="stepper reveal reveal-delay-1">
         <div class="step-item"><div class="step-dot">1</div><div class="step-label">Server</div></div>
-        <div class="step-item"><div class="step-dot">2</div><div class="step-label">Minecraft</div></div>
+        <div class="step-item"><div class="step-dot">2</div><div class="step-label">Gamertag</div></div>
         <div class="step-item"><div class="step-dot">3</div><div class="step-label">Microsoft</div></div>
-        <div class="step-item"><div class="step-dot">✓</div><div class="step-label">Ready</div></div>
+        <div class="step-item"><div class="step-dot">✓</div><div class="step-label">Play</div></div>
       </div>
 
-      <div id="dash-loading" class="card text-center fade-in" style="padding:3rem;">
+      <div id="dash-loading" class="card text-center reveal" style="padding:3.5rem;">
         <div class="spinner"></div>
-        <p class="text-sm text-muted" style="margin-top:0.85rem;">Loading dashboard…</p>
+        <p class="text-sm text-muted" style="margin-top:0.85rem;">Loading your dashboard…</p>
       </div>
 
-      <section id="panel-mc" class="card panel-mc-card hidden fade-in">
+      <section id="panel-mc" class="card panel-card hidden reveal">
         <div class="panel-accent"></div>
         <div class="panel-head">
           <div>
-            <h2>Bind Bedrock gamertag</h2>
-            <p class="text-sm text-muted">Type the exact name shown above your character in Minecraft Bedrock — case-sensitive. Paradox uses it to match your in-game session to this web account.</p>
+            <div class="icon-box" style="margin-bottom:1rem;width:44px;height:44px;" id="panel-mc-icon"></div>
+            <h2>Link your gamertag</h2>
+            <p class="text-sm text-muted">Enter the exact name above your character in Bedrock. We'll match it to your account when you join in-game.</p>
           </div>
           <span class="status-pill pending">Step 2</span>
         </div>
-        <div class="field" style="max-width:340px;">
-          <label class="label" for="gamertag">Gamertag</label>
+        <div class="field" style="max-width:360px;">
+          <label class="label" for="gamertag">Bedrock gamertag</label>
           <input class="input" id="gamertag" type="text" placeholder="Your in-game name" autocomplete="off" spellcheck="false">
         </div>
         <p class="form-error" id="arm-error"></p>
-        <button class="btn btn-primary" id="btn-arm" type="button">Arm void-lobby link</button>
+        <button class="btn btn-primary btn-ripple" id="btn-arm" type="button">
+          <span class="icon" id="ico-arm"></span> Generate link code
+        </button>
         <div id="armed-box" class="hidden">
           <div class="divider"></div>
-          <p class="label text-center">Link code</p>
+          <p class="label text-center">Your link code</p>
           <div class="code-box" id="link-code">------</div>
           <div class="cmd-box" id="link-cmd">/?link ------</div>
           <ul class="instruction-list">
-            <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">play.paradoxnetwork.online:19132</strong> on Bedrock 1.26.30 — you'll spawn in the void lobby.</span></li>
-            <li><span class="instruction-num">2</span><span>Paradox kicks you with the link code displayed above. Note it down before reconnecting.</span></li>
-            <li><span class="instruction-num">3</span><span>Rejoin the proxy and paste the command into chat. This binds your gamertag to your Paradox account.</span></li>
+            <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">play.paradoxnetwork.online:19132</strong></span></li>
+            <li><span class="instruction-num">2</span><span>You'll get kicked with this code — write it down</span></li>
+            <li><span class="instruction-num">3</span><span>Rejoin and paste the command into chat</span></li>
           </ul>
-          <div class="text-center"><button class="btn btn-secondary btn-sm" id="btn-copy" type="button">Copy command</button></div>
-          <div class="polling-hint"><div class="spinner"></div><span>Waiting for in-game link…</span></div>
+          <div class="text-center">
+            <button class="btn btn-outline btn-sm btn-ripple" id="btn-copy" type="button">
+              <span class="icon" id="ico-copy"></span> Copy command
+            </button>
+          </div>
+          <div class="polling-hint"><div class="spinner"></div><span>Waiting for you in-game…</span></div>
         </div>
       </section>
 
-      <section id="panel-ms" class="card panel-ms-card hidden fade-in">
+      <section id="panel-ms" class="card panel-card hidden reveal">
         <div class="panel-accent"></div>
         <div class="panel-head">
           <div>
-            <h2>Microsoft device auth</h2>
-            <p class="text-sm text-muted">Gamertag bound: <strong id="mc-name" style="color:var(--success);">—</strong>. Paradox needs a Microsoft/Xbox sign-in so the proxy can verify your session and push the resource pack on join.</p>
+            <div class="icon-box" style="margin-bottom:1rem;width:44px;height:44px;" id="panel-ms-icon"></div>
+            <h2>Confirm Microsoft</h2>
+            <p class="text-sm text-muted">Gamertag: <strong id="mc-name" style="color:var(--success);">—</strong>. One last step — sign in with Microsoft so Paradox knows it's really you.</p>
           </div>
           <span class="status-pill ok">Step 3</span>
         </div>
-        <button class="btn btn-ms" id="btn-ms" type="button">
+        <button class="btn btn-ms btn-ripple" id="btn-ms" type="button">
           <svg viewBox="0 0 23 23" fill="none" aria-hidden="true" width="18" height="18"><rect width="10" height="10" fill="#f25022"/><rect x="12" width="10" height="10" fill="#7fba00"/><rect y="12" width="10" height="10" fill="#00a4ef"/><rect x="12" y="12" width="10" height="10" fill="#ffb900"/></svg>
-          Link Microsoft account
+          Sign in with Microsoft
         </button>
         <div id="ms-flow" class="hidden">
           <div class="divider"></div>
-          <div id="ms-loading"><div class="spinner"></div><p class="text-center text-sm text-muted">Generating code…</p></div>
+          <div id="ms-loading"><div class="spinner"></div><p class="text-center text-sm text-muted">Generating your code…</p></div>
           <div id="ms-code-panel" class="hidden text-center">
             <p class="label">Enter at microsoft.com/link</p>
             <div class="code-box" id="ms-user-code" style="font-size:1.35rem;letter-spacing:0.12em;">------</div>
-            <a class="btn btn-ms" id="ms-open-link" href="https://microsoft.com/link" target="_blank" rel="noopener">Open microsoft.com/link</a>
+            <a class="btn btn-ms btn-ripple" id="ms-open-link" href="https://microsoft.com/link" target="_blank" rel="noopener">Open microsoft.com/link</a>
           </div>
           <p class="form-error text-center hidden" id="ms-error"></p>
         </div>
       </section>
 
-      <section id="panel-error" class="card hidden text-center fade-in">
+      <section id="panel-error" class="card hidden text-center reveal">
         <h2>Something went wrong</h2>
         <p class="text-sm text-muted mb-2" id="panel-error-msg">Could not load dashboard.</p>
         <div class="gap-1" style="justify-content:center;">
-          <button class="btn btn-primary" id="btn-retry" type="button">Retry</button>
-          <a class="btn btn-secondary" href="/servers">Select server</a>
+          <button class="btn btn-primary btn-ripple" id="btn-retry" type="button">Try again</button>
+          <a class="btn btn-outline" href="/servers">Pick a server</a>
         </div>
       </section>
 
-      <section id="panel-done" class="card panel-done-card hidden text-center fade-in">
+      <section id="panel-done" class="card panel-card hidden text-center reveal">
         <div class="panel-accent"></div>
         <img class="done-icon" src="/assets/paradox.png" alt="">
-        <h2>Whitelist <span class="text-gradient">active</span></h2>
-        <p class="text-sm text-muted mb-2">Paradox account, Bedrock gamertag, and Microsoft sign-in all match. Join <span class="mono">play.paradoxnetwork.online:19132</span>, accept the resource pack, and you'll land on Lifeboat with the full module suite. On Lifeboat run <span class="cmd-chip">/?disabler on</span> first, then <span class="cmd-chip">/?help</span> for commands.</p>
+        <h2>You're <span class="text-grad">ready.</span></h2>
+        <p class="text-sm text-muted mb-2">All set. Join <span class="mono">play.paradoxnetwork.online:19132</span> on Bedrock 1.26.30 and every module is yours. On Lifeboat, run <span class="cmd-chip">/?disabler on</span> first, then <span class="cmd-chip">/?help</span>.</p>
         <div class="complete-grid">
-          <div class="card" style="padding:1.1rem;"><p class="label">Minecraft</p><p id="done-mc" style="font-weight:600;">—</p></div>
-          <div class="card" style="padding:1.1rem;"><p class="label">Microsoft</p><p id="done-ms" style="font-weight:600;">—</p></div>
+          <div class="card" style="padding:1.1rem;"><p class="label">Gamertag</p><p id="done-mc" style="font-weight:700;">—</p></div>
+          <div class="card" style="padding:1.1rem;"><p class="label">Microsoft</p><p id="done-ms" style="font-weight:700;">—</p></div>
         </div>
-        <a class="btn btn-primary btn-lg" href="/connect">How to connect</a>
+        <a class="btn btn-hero btn-ripple" href="/connect">
+          <span class="icon" id="ico-connect"></span> How to connect
+        </a>
       </section>
     </main>
   </div>
-  <script src="/assets/site.js?v=5"></script>
-  <script src="/assets/dashboard.js?v=5"></script>
-  <script>Site.initPage('dashboard')</script>
+  <script src="/assets/icons.js?v=6"></script>
+  <script src="/assets/motion.js?v=6"></script>
+  <script src="/assets/site.js?v=6"></script>
+  <script src="/assets/dashboard.js?v=6"></script>
+  <script>
+    Site.initPage('dashboard')
+    document.getElementById('ico-server').innerHTML = Icons.svg('server')
+    document.getElementById('ico-logout').innerHTML = Icons.svg('logout')
+    document.getElementById('panel-mc-icon').innerHTML = Icons.svg('link')
+    document.getElementById('panel-ms-icon').innerHTML = Icons.svg('user')
+    document.getElementById('ico-arm').innerHTML = Icons.svg('bolt')
+    document.getElementById('ico-copy').innerHTML = Icons.svg('copy')
+    document.getElementById('ico-connect').innerHTML = Icons.svg('play')
+  </script>
 </body>
 </html>
