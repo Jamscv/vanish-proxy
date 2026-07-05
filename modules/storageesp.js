@@ -21,12 +21,15 @@ const theme = require('../core/theme')
 const { usageStorageEsp } = require('../core/command-enums')
 const {
   enrichChunkParams,
+  applyStartGamePalette,
   ensurePaletteMap,
   getAirRuntimeId,
   getPalette,
+  ingestBlobCache,
   nameFromRid,
   setPaletteEntry
 } = require('../core/chunk-scan')
+const { ingestUpdateBlockProperties } = require('../core/palette-chunk-scan')
 
 const AIR_BLOCK_NAMES = new Set([
   'minecraft:air',
@@ -46,7 +49,9 @@ function coerceRid (rid) {
 
 function isAirAt (player, rid, blockName) {
   if (blockName) return AIR_BLOCK_NAMES.has(blockName)
-  return rid === getAirRuntimeId(player)
+  if (rid === getAirRuntimeId(player)) return true
+  const mapped = ensurePaletteMap(player).get(rid)
+  return mapped ? AIR_BLOCK_NAMES.has(mapped) : false
 }
 
 function resolveBlockName (player, rid) {
@@ -56,7 +61,43 @@ function resolveBlockName (player, rid) {
   if (!name && palette && rid >= 0 && rid < palette.length && palette[rid]) {
     name = palette[rid]
   }
+  if (!name && RUNTIME_ID_TO_NAME && rid >= 0 && rid < RUNTIME_ID_TO_NAME.length) {
+    const entry = RUNTIME_ID_TO_NAME[rid]
+    name = typeof entry === 'string' ? entry : entry?.name || null
+  }
   return name || null
+}
+
+const BREAK_ACTIONS = new Set(['stop_break', 'predict_destroy', 'abort_break'])
+const BREAK_ACTION_IDS = new Set([2, 5, 6])
+
+function posKey (pos) {
+  return `${Math.floor(pos.x)},${Math.floor(pos.y)},${Math.floor(pos.z)}`
+}
+
+function handlePlayerBreakAt (player, pos) {
+  if (!pos) return
+  const key = posKey(pos)
+  if (!player._seFound.has(key) && !player._seMarkers.has(key)) return
+  removeEntry(player, key)
+  if (player._seBlockRid) player._seBlockRid.delete(key)
+}
+
+function handleServerboundBlockActions (player, actions) {
+  if (!Array.isArray(actions)) return
+  for (const act of actions) {
+    if (!act?.position || !BREAK_ACTIONS.has(act.action)) continue
+    handlePlayerBreakAt(player, act.position)
+  }
+}
+
+function syncLivePalette (player, params) {
+  if (!ingestUpdateBlockProperties(player, params)) return
+  const pal = player._livePalette
+  if (!Array.isArray(pal) || !pal.some(Boolean)) return
+  applyStartGamePalette(player, {
+    block_properties: pal.map((name) => (name ? { name } : {}))
+  })
 }
 
 const BASE_FAKE_RID = 900000
@@ -151,10 +192,25 @@ module.exports = {
     player._seBlockRid = new Map()
 
     player.on('clientbound', (data, des) => {
-      if (data.name === 'start_game' || data.name === 'change_dimension' || data.name === 'transfer') {
+      if (data.name === 'start_game') {
+        applyStartGamePalette(player, data.params)
         player._seFound.clear(); player._seMarkers.clear(); player._seNextRid = BASE_FAKE_RID
         player._seBlockRid.clear()
         clearAllTracers(player); player._seTracerNextRid = TRACER_BASE_RID
+        return
+      }
+      if (data.name === 'change_dimension' || data.name === 'transfer') {
+        player._seFound.clear(); player._seMarkers.clear(); player._seNextRid = BASE_FAKE_RID
+        player._seBlockRid.clear()
+        clearAllTracers(player); player._seTracerNextRid = TRACER_BASE_RID
+        return
+      }
+      if (data.name === 'update_block_properties' && data.params) {
+        syncLivePalette(player, data.params)
+        return
+      }
+      if (data.name === 'client_cache_miss_response' && data.params) {
+        ingestBlobCache(player, data.params)
         return
       }
       if (data.name === 'update_block' && data.params?.position) {
@@ -163,6 +219,10 @@ module.exports = {
       }
       if (data.name === 'update_sub_chunk_blocks' && data.params) {
         applyStorageSubChunkBlocks(player, data.params)
+        return
+      }
+      if (data.name === 'subchunk' && data.params && player._seEnabled) {
+        try { ingestSubchunkStorage(player, data.params, des) } catch (e) {}
         return
       }
 
@@ -175,7 +235,7 @@ module.exports = {
           const freshKeys = new Set()
 
           if (RUNTIME_ID_TO_NAME) {
-            for (const b of scanChunkForPaletteBlocks(params)) {
+            for (const b of scanChunkForPaletteBlocks(params, player)) {
               if (!player._seTypes[b.typeId]) continue
               const key = `${b.x},${b.y},${b.z}`
               freshKeys.add(key)
@@ -198,7 +258,15 @@ module.exports = {
     })
 
     player.on('serverbound', (data) => {
+      if (data.name === 'player_action' && data.params?.position) {
+        const action = data.params.action
+        if (BREAK_ACTION_IDS.has(action) || BREAK_ACTIONS.has(action)) {
+          handlePlayerBreakAt(player, data.params.position)
+        }
+        return
+      }
       if (data.name !== 'player_auth_input' || !data.params || !data.params.position) return
+      handleServerboundBlockActions(player, data.params.block_action)
       player._sePos = data.params.position
       if (!player._seEnabled) return
       player._seTick = (player._seTick || 0) + 1
@@ -323,12 +391,12 @@ function removeEntry (player, key) {
 
 function applyStorageBlockUpdate (player, params) {
   const pos = params?.position
-  const rid = coerceRid(params?.block_runtime_id)
+  const rid = coerceRid(params?.block_runtime_id ?? params?.runtime_id)
   if (!pos || rid == null) return
 
   if (!player._seBlockRid) player._seBlockRid = new Map()
 
-  const key = `${Math.floor(pos.x)},${Math.floor(pos.y)},${Math.floor(pos.z)}`
+  const key = posKey(pos)
   const prevRid = player._seBlockRid.get(key)
   const blockName = resolveBlockName(player, rid)
 
@@ -340,7 +408,7 @@ function applyStorageBlockUpdate (player, params) {
     return
   }
 
-  if (player._seFound.has(key) && prevRid != null && prevRid !== rid) {
+  if (player._seFound.has(key) && prevRid != null && prevRid !== rid && blockName) {
     const replaced = storageTypeFromBlockName(blockName)
     if (!replaced) {
       removeEntry(player, key)
@@ -371,7 +439,8 @@ function applyStorageBlockUpdate (player, params) {
     typeId: type.id,
     label: type.label,
     color: type.color,
-    glyph: type.glyph
+    glyph: type.glyph,
+    rid
   })
 
   if (player._seTracersEnabled) updateTracers(player)
@@ -413,6 +482,88 @@ function ingestFound (player, key, entry) {
   if (!had && player._seFound.size > 3000) {
     const oldest = player._seFound.keys().next().value
     removeEntry(player, oldest)
+  }
+}
+
+function resolveSubchunkPayload (entry, blobCache) {
+  const direct = entry?.payload || entry?.data
+  if (direct) {
+    if (Buffer.isBuffer(direct)) return direct.length > 0 ? direct : null
+    if (direct instanceof Uint8Array) return direct.length > 0 ? Buffer.from(direct) : null
+    if (Array.isArray(direct)) return direct.length > 0 ? Buffer.from(direct) : null
+  }
+  if (entry?.blob_id != null && blobCache) {
+    return blobCache.get(String(entry.blob_id)) || null
+  }
+  return null
+}
+
+function ingestSubchunkStorage (player, params, des) {
+  const enriched = enrichChunkParams(params, des, 'subchunk')
+  const origin = enriched?.origin || { x: 0, y: 0, z: 0 }
+  const entries = enriched?.entries
+  if (!Array.isArray(entries)) return
+
+  const blobCache = player._blobCache
+
+  for (const e of entries) {
+    const chunkX = (origin.x || 0) + (e.dx || 0)
+    const chunkZ = (origin.z || 0) + (e.dz || 0)
+    const subY = (origin.y || 0) + (e.dy || 0)
+
+    if (e.result === 'success_all_air') {
+      pruneSubchunkRegion(player, chunkX, chunkZ, subY)
+      continue
+    }
+    if (e.result && e.result !== 'success') continue
+
+    const payload = resolveSubchunkPayload(e, blobCache)
+    if (!payload || payload.length < 4) continue
+
+    const freshKeys = new Set()
+    const sub = parsePalSubChunk(payload, 0, player)
+    if (sub) {
+      const yIndex = sub.subY !== undefined ? sub.subY : subY
+      const found = []
+      extractPaletteBlocks(sub, chunkX, chunkZ, yIndex, found, player)
+      for (const b of found) {
+        if (!player._seTypes[b.typeId]) continue
+        const key = `${b.x},${b.y},${b.z}`
+        freshKeys.add(key)
+        ingestFound(player, key, b)
+      }
+    }
+
+    for (const f of scanChunk(payload)) {
+      if (!player._seTypes[f.typeId]) continue
+      const key = `${f.x},${f.y},${f.z}`
+      freshKeys.add(key)
+      ingestFound(player, key, f)
+    }
+
+    pruneSubchunkRegion(player, chunkX, chunkZ, subY, freshKeys)
+  }
+
+  if (player._seEnabled && player._seTracersEnabled) updateTracers(player)
+}
+
+function pruneSubchunkRegion (player, chunkX, chunkZ, subY, freshKeys = null) {
+  const minX = chunkX * 16
+  const maxX = minX + 15
+  const minZ = chunkZ * 16
+  const maxZ = minZ + 15
+  const minY = subY * 16
+  const maxY = minY + 15
+  for (const key of [...player._seFound.keys()]) {
+    const parts = key.split(',')
+    if (parts.length !== 3) continue
+    const x = Number(parts[0])
+    const y = Number(parts[1])
+    const z = Number(parts[2])
+    if (x < minX || x > maxX || z < minZ || z > maxZ || y < minY || y > maxY) continue
+    if (freshKeys && freshKeys.has(key)) continue
+    removeEntry(player, key)
+    if (player._seBlockRid) player._seBlockRid.delete(key)
   }
 }
 
@@ -616,29 +767,35 @@ function readZigzagVarint (buf, offset) {
 // ─── Palette scanner (for non-tile-entity blocks like bookshelves) ────────
 // Same parser oreesp/automine use. Runs only when a palette-only type is on.
 
-function scanChunkForPaletteBlocks (params) {
+function scanChunkForPaletteBlocks (params, player) {
   const chunkX = params.x, chunkZ = params.z, subChunkCount = params.sub_chunk_count, payload = params.payload
   if (!payload || subChunkCount <= 0) return []
   const out = []
   let off = 0
   for (let sci = 0; sci < subChunkCount; sci++) {
     if (off >= payload.length) break
-    const sub = parsePalSubChunk(payload, off)
+    const sub = parsePalSubChunk(payload, off, player)
     if (!sub) break
     off = sub.end
-    extractPaletteBlocks(sub, chunkX, chunkZ, sub.subY !== undefined ? sub.subY : (sci - 4), out)
+    extractPaletteBlocks(sub, chunkX, chunkZ, sub.subY !== undefined ? sub.subY : (sci - 4), out, player)
   }
   return out
 }
 
-function extractPaletteBlocks (sub, chunkX, chunkZ, subY, out) {
+function extractPaletteBlocks (sub, chunkX, chunkZ, subY, out, player) {
   const baseY = subY * 16
   const layer = sub.layers[0]
   if (!layer || layer.indices.length !== 4096 || layer.palette.length === 0) return
   for (let i = 0; i < 4096; i++) {
     const block = layer.palette[layer.indices[i]]
-    if (!block || !block.name) continue
-    const t = storageTypeFromBlockName(block.name)
+    if (!block) continue
+    let blockName = block.name
+    if (blockName && blockName.startsWith('runtime:')) {
+      const parsed = parseInt(blockName.slice(8), 10)
+      if (!isNaN(parsed)) blockName = resolveBlockName(player, parsed)
+    }
+    if (!blockName) continue
+    const t = storageTypeFromBlockName(blockName)
     if (!t) continue
     const lx = (i >> 8) & 0xF, lz = (i >> 4) & 0xF, ly = i & 0xF
     out.push({
@@ -650,7 +807,7 @@ function extractPaletteBlocks (sub, chunkX, chunkZ, subY, out) {
   }
 }
 
-function parsePalSubChunk (buf, off) {
+function parsePalSubChunk (buf, off, player) {
   if (off >= buf.length) return null
   const version = buf.readUInt8(off++)
   let layerCount, subY
@@ -660,7 +817,7 @@ function parsePalSubChunk (buf, off) {
   else return null
   const layers = []
   for (let i = 0; i < layerCount; i++) {
-    const l = parsePalStorageLayer(buf, off)
+    const l = parsePalStorageLayer(buf, off, player)
     if (!l) return null
     off = l.end
     layers.push(l)
@@ -668,7 +825,7 @@ function parsePalSubChunk (buf, off) {
   return { version, subY, layers, end: off }
 }
 
-function parsePalStorageLayer (buf, off) {
+function parsePalStorageLayer (buf, off, player) {
   if (off >= buf.length) return null
   const flags = buf.readUInt8(off++)
   const bpb = flags >> 1
@@ -693,11 +850,18 @@ function parsePalStorageLayer (buf, off) {
     palSize = v.value; off = v.end
   } else { return null /* persistent palette unsupported */ }
   if (palSize < 0 || palSize > 4096) return null
+  const sessionPalette = player ? getPalette(player) : RUNTIME_ID_TO_NAME
   const palette = []
   for (let i = 0; i < palSize; i++) {
     const v = readPalZigzag(buf, off); if (!v) return null
-    const name = (RUNTIME_ID_TO_NAME && v.value >= 0 && v.value < RUNTIME_ID_TO_NAME.length) ? RUNTIME_ID_TO_NAME[v.value] : null
+    let name = null
+    if (player) name = resolveBlockName(player, v.value)
+    if (!name && sessionPalette && v.value >= 0 && v.value < sessionPalette.length) {
+      const entry = sessionPalette[v.value]
+      name = typeof entry === 'string' ? entry : entry?.name || null
+    }
     palette.push({ name: name || ('runtime:' + v.value), rid: v.value })
+    if (name) setPaletteEntry(player, v.value, name)
     off = v.end
   }
   return { bpb, isRuntime, indices, palette, end: off }

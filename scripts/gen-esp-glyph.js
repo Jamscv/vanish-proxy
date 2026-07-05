@@ -19,7 +19,7 @@ const BORDER = 2
 const OUTLINE = 4
 const OUTLINE_RGB = [0, 0, 0]
 // Sweet spot for nametag scale: visible ring, still clearly see-through.
-const OUTLINE_ALPHA = 138
+const OUTLINE_ALPHA = 125
 
 const COLORS = [
   /* F800 */ { name: 'chest',     rgb: [225, 145,  40] },
