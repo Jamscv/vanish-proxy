@@ -7,6 +7,7 @@ Thumbs.db
 config.json
 data/accounts.json
 data/link-codes.json
+data/web-auth-cache/
 auth_tokens/
 player-configs/
 pack-players.json

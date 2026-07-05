@@ -1,20 +1,14 @@
 # paradoxnetwork.online — IONOS + VPS setup
 
-## 1. IONOS DNS (domain dashboard)
+## 1. IONOS DNS
 
-Point the domain at your VPS public IPv4 (example: `203.0.113.50`).
+| Type | Host | Value |
+|------|------|-------|
+| A | `@` | Your VPS IP |
+| A | `www` | Your VPS IP |
+| A | `play` | Your VPS IP |
 
-| Type | Host / Name | Value | TTL |
-|------|-------------|-------|-----|
-| A | `@` | `YOUR_VPS_IP` | 300 |
-| A | `www` | `YOUR_VPS_IP` | 300 |
-| A | `play` | `YOUR_VPS_IP` | 300 |
-
-`play` is optional but recommended so players connect to **play.paradoxnetwork.online:19132**.
-
-DNS can take 5–30 minutes (sometimes up to a few hours).
-
-## 2. VPS — open ports
+## 2. VPS ports
 
 ```bash
 sudo ufw allow 22/tcp
@@ -24,27 +18,15 @@ sudo ufw allow 19132/udp
 sudo ufw enable
 ```
 
-## 3. Pull code & install
+## 3. Deploy code
 
 ```bash
 cd /root/paradox-network
 git fetch origin && git reset --hard origin/main
 npm install
-cp config.example.json config.json   # if first time
-nano config.json                     # fill web.azure + sessionSecret
-npm run build-pack
 ```
 
-## 4. Microsoft Azure app (OAuth)
-
-1. Go to [Azure Portal → App registrations](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)
-2. **New registration**
-   - Name: `Paradox Network`
-   - Supported accounts: **Personal Microsoft accounts only** (or all, your choice)
-   - Redirect URI: **Web** → `https://paradoxnetwork.online/auth/callback`
-3. Copy **Application (client) ID**
-4. **Certificates & secrets** → New client secret → copy the value
-5. Put both in `config.json`:
+Add to `config.json`:
 
 ```json
 "web": {
@@ -52,46 +34,38 @@ npm run build-pack
   "host": "127.0.0.1",
   "port": 3000,
   "baseUrl": "https://paradoxnetwork.online",
-  "sessionSecret": "GENERATE_A_LONG_RANDOM_STRING",
-  "azure": {
-    "clientId": "YOUR_CLIENT_ID",
-    "clientSecret": "YOUR_CLIENT_SECRET",
-    "tenantId": "common"
-  }
+  "sessionSecret": "GENERATE_A_LONG_RANDOM_STRING"
 }
 ```
 
-## 5. Nginx + SSL
+No Azure app registration needed. Microsoft login uses the same **microsoft.com/link** device code flow as Minecraft.
+
+## 4. Nginx + SSL
 
 ```bash
-sudo apt update
 sudo apt install -y nginx certbot python3-certbot-nginx
-sudo mkdir -p /var/www/certbot
 sudo cp deploy/nginx-paradoxnetwork.conf /etc/nginx/sites-available/paradoxnetwork.online
 sudo ln -sf /etc/nginx/sites-available/paradoxnetwork.online /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl reload nginx
+sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d paradoxnetwork.online -d www.paradoxnetwork.online
 ```
 
-## 6. PM2 (proxy + website)
+## 5. PM2
 
 ```bash
-sudo npm install -g pm2
 pm2 start deploy/ecosystem.config.cjs
 pm2 save
-pm2 startup
 ```
 
-## 7. Account linking flow
+## 6. Account linking
 
-1. User visits **https://paradoxnetwork.online** → Sign in with Microsoft
-2. Dashboard shows a 6-character code
-3. In Minecraft (connected to Paradox proxy): `.link AB12CD`
-4. Profile is linked in `data/accounts.json`
+1. Visit **https://paradoxnetwork.online/login**
+2. Enter the code at **microsoft.com/link** (same as in-game Minecraft login)
+3. Dashboard shows a `.link` code
+4. In-game on the proxy: `.link AB12CD`
 
-## 8. Verify
+## 7. Verify
 
-- Website: `https://paradoxnetwork.online`
-- API health: `https://paradoxnetwork.online/api/health`
-- Minecraft: add server `play.paradoxnetwork.online` port `19132`
+- `https://paradoxnetwork.online`
+- `https://paradoxnetwork.online/api/health`
+- Minecraft: `play.paradoxnetwork.online:19132`

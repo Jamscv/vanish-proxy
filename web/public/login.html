@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — Paradox Network</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="mesh"></div>
+  <div class="grid-bg"></div>
+
+  <div class="wrap" style="max-width:520px;">
+    <nav>
+      <a class="brand" href="/">
+        <div class="brand-mark">P</div>
+        <span>Paradox Network</span>
+      </a>
+    </nav>
+
+    <div class="card" style="margin-top:2rem;text-align:center;">
+      <h1 style="font-size:1.6rem;margin-bottom:0.5rem;">Sign in with Microsoft</h1>
+      <p style="color:var(--muted);font-size:0.95rem;margin-bottom:1.5rem;">
+        Same flow as Minecraft — go to <strong style="color:var(--blue-bright)">microsoft.com/link</strong> and enter the code below.
+        No Azure setup required.
+      </p>
+
+      <div id="loading">
+        <p style="color:var(--muted);">Generating code…</p>
+      </div>
+
+      <div id="code-panel" class="hidden">
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:0.5rem;">Your code</p>
+        <div class="code-display" id="user-code" style="letter-spacing:0.2em;font-size:2rem;">------</div>
+        <a class="btn btn-ms" id="open-link" href="https://microsoft.com/link" target="_blank" rel="noopener" style="margin:1rem auto 0;max-width:340px;">
+          <svg viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#f25022"/><rect x="12" width="10" height="10" fill="#7fba00"/><rect y="12" width="10" height="10" fill="#00a4ef"/><rect x="12" y="12" width="10" height="10" fill="#ffb900"/></svg>
+          Open microsoft.com/link
+        </a>
+        <p style="color:var(--muted);font-size:0.85rem;margin-top:1.25rem;" id="wait-text">Waiting for you to sign in…</p>
+      </div>
+
+      <div id="error-panel" class="hidden">
+        <p style="color:#f87171;margin-bottom:1rem;" id="error-text">Something went wrong.</p>
+        <button class="btn btn-primary" type="button" id="btn-retry">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/login.js"></script>
+</body>
+</html>

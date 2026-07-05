@@ -21,8 +21,8 @@
   "author": "Paradox Network",
   "license": "MIT",
   "dependencies": {
-    "@azure/msal-node": "^2.16.3",
     "bedrock-protocol": "3.57.0",
+    "prismarine-auth": "^3.0.0",
     "express": "^4.21.2",
     "express-session": "^1.18.1",
     "raknet-native": "^1.2.3"

@@ -75,6 +75,8 @@ function upsertWebAccount (profile) {
     id,
     displayName: profile.displayName || existing.displayName || 'Player',
     email: profile.email || existing.email || null,
+    xuid: profile.xuid || existing.xuid || null,
+    mcUuid: profile.mcUuid || existing.mcUuid || null,
     minecraft: existing.minecraft || null,
     createdAt: existing.createdAt || Date.now(),
     lastLoginAt: Date.now()
