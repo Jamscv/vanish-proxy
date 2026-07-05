@@ -10,9 +10,10 @@ const {
 
 function playerProfile (player) {
   const p = player?.profile || {}
+  const ud = player?.userData || {}
   return {
-    uuid: p.uuid || p.xuid || player?.xuid || null,
-    name: p.name || player?.username || null
+    uuid: p.uuid || p.xuid || ud.identity || player?.xuid || null,
+    name: p.name || player?.username || ud.displayName || null
   }
 }
 
@@ -50,45 +51,73 @@ function hasAuthCache (player, profilesFolder) {
   }
 }
 
-/** Disconnect unlinked players with a code to enter on the website. */
-function disconnectForJoinLink (player) {
+function profileReady (player) {
+  return !!String(playerProfile(player).name || '').trim()
+}
+
+function sendLinkCodeDisconnect (player, result) {
   if (player._paradoxLinkDisconnectSent) return
   player._paradoxLinkDisconnectSent = true
 
-  const prof = playerProfile(player)
-  const result = createJoinLinkCode(prof)
-
   if (result.error === 'already_linked') {
-    try {
-      player.disconnect(
-        '§1Paradox Network\n\n' +
-        '§7This gamertag is already linked.\n' +
-        '§7Sign in on the dashboard or use a different account.'
-      )
-    } catch (e) {}
+    player.disconnect(
+      '§1Paradox Network\n\n' +
+      '§7This gamertag is already linked.\n' +
+      '§7Sign in on the dashboard or use a different account.'
+    )
     return
   }
 
   if (!result.ok) {
-    try {
-      player.disconnect(
-        '§1Paradox Network\n\n' +
-        '§7Could not generate a link code.\n' +
-        '§7Visit §fparadoxnetwork.online§7 and try again.'
-      )
-    } catch (e) {}
+    console.error('[Access] createJoinLinkCode failed:', result.error, playerProfile(player))
+    player.disconnect(
+      '§1Paradox Network\n\n' +
+      '§7Link code error — try joining again.\n' +
+      '§7If this keeps happening, visit §fparadoxnetwork.online'
+    )
     return
   }
 
-  try {
-    player.disconnect(
-      '§1Paradox Network §8— §7Link Account\n\n' +
-      `§7Hi §f${result.gamertag}§7!\n\n` +
-      `§7Your link code: §f§l${result.code}\n\n` +
-      '§7Enter this code at §fparadoxnetwork.online/dashboard\n' +
-      '§7Then reconnect to play with modules.'
-    )
-  } catch (e) {}
+  player.disconnect(
+    '§1Paradox Network §8— §7Link Account\n\n' +
+    `§7Hi §f${result.gamertag}§7!\n\n` +
+    `§7Your link code: §f§l${result.code}\n\n` +
+    '§7Enter this code at §fparadoxnetwork.online/dashboard\n' +
+    '§7Then reconnect to play with modules.'
+  )
+}
+
+/** Disconnect unlinked players with a code to enter on the website. */
+function disconnectForJoinLink (player) {
+  if (player._paradoxLinkDisconnectSent) return
+
+  const attempt = () => {
+    if (player._paradoxLinkDisconnectSent) return
+    if (!profileReady(player)) return
+
+    const prof = playerProfile(player)
+    let result
+    try {
+      result = createJoinLinkCode(prof)
+    } catch (e) {
+      console.error('[Access] createJoinLinkCode threw:', e.message)
+      result = { ok: false, error: 'store_error' }
+    }
+    sendLinkCodeDisconnect(player, result)
+  }
+
+  if (profileReady(player)) {
+    attempt()
+    return
+  }
+
+  const onceReady = () => {
+    player.off('login', onceReady)
+    player.off('join', onceReady)
+    attempt()
+  }
+  player.once('login', onceReady)
+  player.once('join', onceReady)
 }
 
 /** Armed link session for this gamertag — shown in void lobby title/chat. */

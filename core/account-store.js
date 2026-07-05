@@ -310,7 +310,12 @@ function createJoinLinkCode (minecraftProfile) {
     createdAt: Date.now()
   }
   pending.entries.push(entry)
-  savePendingDb(pending)
+  try {
+    savePendingDb(pending)
+  } catch (e) {
+    console.error('[AccountStore] save pending-joins failed:', e.message)
+    return { ok: false, error: 'store_error' }
+  }
 
   return { ok: true, code, gamertag: name, expiresAt: entry.expiresAt }
 }

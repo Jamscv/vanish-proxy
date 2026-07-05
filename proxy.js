@@ -215,8 +215,7 @@ relay.on('connect', (player) => {
   }
 
   if (!player._paradoxAuthorized) {
-    console.log(`[Access] Unlinked join ${player.profile?.name || 'Unknown'} — sending link code`)
-    disconnectForJoinLink(player)
+    // Profile isn't ready yet on connect — link code is sent from openUpstreamConnection after login.
     return
   }
 
