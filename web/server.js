@@ -181,8 +181,12 @@ app.post('/api/microsoft/start', requireAuth, (req, res) => {
   if (!state || state.step !== 'link_microsoft') {
     return res.status(400).json({ error: 'minecraft_required' })
   }
-  const authId = startMicrosoftLink(req.session.userId)
-  res.json({ authId })
+  try {
+    const authId = startMicrosoftLink(req.session.userId)
+    res.json({ authId })
+  } catch (e) {
+    res.status(400).json({ error: e.message || 'microsoft_start_failed' })
+  }
 })
 
 app.get('/api/microsoft/status/:authId', requireAuth, (req, res) => {

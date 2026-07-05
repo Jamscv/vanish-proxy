@@ -1,12 +1,15 @@
 'use strict'
 
-const fs = require('fs')
-const path = require('path')
 const {
   findAccountByMinecraft,
   findArmedLinkForGamertag,
   createJoinLinkCode
 } = require('./account-store')
+const {
+  getAuthDir,
+  hasAuthCache,
+  upstreamAuthKey
+} = require('./ms-auth-cache')
 
 function playerProfile (player) {
   const p = player?.profile || {}
@@ -31,23 +34,6 @@ function resolvePlayerAccess (player) {
     profile,
     account,
     authorized: isAccountPlayAuthorized(account)
-  }
-}
-
-function hasAuthCache (player, profilesFolder) {
-  const folder = path.resolve(profilesFolder || './auth_tokens')
-  const name = String(player.profile?.name || '')
-  const xuid = String(player.profile?.xuid || '')
-  if (!name && !xuid) return false
-  try {
-    const files = fs.readdirSync(folder)
-    return files.some(f => {
-      const fl = f.toLowerCase()
-      return (name && fl.includes(name.toLowerCase())) ||
-        (xuid && xuid !== '0' && fl.includes(xuid))
-    })
-  } catch (e) {
-    return false
   }
 }
 
@@ -134,10 +120,13 @@ function getArmedLinkReminder (player) {
 }
 
 function ensureMicrosoftAuth (player, config) {
-  if (config.get('destination.offline')) return Promise.resolve(true)
+  const offline = !!config.get('destination.offline')
+  if (offline) return Promise.resolve(true)
 
-  const profilesFolder = path.resolve(config.get('profilesFolder') || path.join(__dirname, '..', 'auth_tokens'))
-  if (hasAuthCache(player, profilesFolder)) return Promise.resolve(true)
+  const profilesFolder = getAuthDir(config)
+  if (hasAuthCache(player, profilesFolder, offline)) return Promise.resolve(true)
+
+  const authKey = upstreamAuthKey(player, offline)
 
   return new Promise((resolve) => {
     let settled = false
@@ -155,7 +144,7 @@ function ensureMicrosoftAuth (player, config) {
         host: config.get('destination.host'),
         port: config.get('destination.port'),
         offline: false,
-        username: String(player.profile?.xuid || player.profile?.name || 'player'),
+        username: authKey,
         profilesFolder,
         authTitle: Titles.MinecraftNintendoSwitch,
         deviceType: 'Nintendo',
@@ -189,7 +178,6 @@ module.exports = {
   playerProfile,
   isAccountPlayAuthorized,
   resolvePlayerAccess,
-  hasAuthCache,
   getArmedLinkReminder,
   disconnectForJoinLink,
   ensureMicrosoftAuth

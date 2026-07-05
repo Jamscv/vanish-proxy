@@ -1,11 +1,15 @@
 'use strict'
 
 const crypto = require('crypto')
-const path = require('path')
+const fs = require('fs')
 const { Authflow, Titles } = require('prismarine-auth')
-const { linkMicrosoftToAccount, DATA_DIR } = require('../../core/account-store')
+const { getAccount, getPublicAccount, linkMicrosoftToAccount } = require('../../core/account-store')
+const {
+  getAuthDir,
+  hasLiveToken,
+  mirrorAuthCache
+} = require('../../core/ms-auth-cache')
 
-const CACHE_DIR = path.join(DATA_DIR, 'web-auth-cache')
 const pending = new Map()
 const TTL_MS = 20 * 60 * 1000
 
@@ -16,12 +20,31 @@ function prune () {
   }
 }
 
+function accountAuthKeys (account) {
+  const gamertag = String(account?.minecraft?.name || '').trim()
+  const xuid = String(account?.minecraft?.uuid || '').trim()
+  const primary = (xuid && xuid !== '0') ? xuid : gamertag
+  return { gamertag, xuid, primary }
+}
+
 function startMicrosoftLink (accountId) {
   prune()
+
+  const account = getAccount(accountId)
+  if (!account?.minecraft?.name) {
+    throw new Error('minecraft_required')
+  }
+
+  const { gamertag, primary } = accountAuthKeys(account)
+  const authDir = getAuthDir()
+  try { fs.mkdirSync(authDir, { recursive: true }) } catch (e) {}
+
   const authId = crypto.randomBytes(12).toString('hex')
   const entry = {
     authId,
     accountId,
+    gamertag,
+    authKey: primary,
     status: 'starting',
     deviceCode: null,
     error: null,
@@ -29,7 +52,20 @@ function startMicrosoftLink (accountId) {
   }
   pending.set(authId, entry)
 
-  const flow = new Authflow(`web-ms-${authId}`, CACHE_DIR, {
+  if (hasLiveToken(primary, authDir) || (gamertag && hasLiveToken(gamertag, authDir))) {
+    if (!account.microsoft?.displayName) {
+      linkMicrosoftToAccount(accountId, {
+        xuid: account.minecraft.uuid,
+        displayName: gamertag,
+        mcUuid: account.minecraft.uuid
+      })
+    }
+    entry.status = 'complete'
+    entry.account = getPublicAccount(accountId)
+    return authId
+  }
+
+  const flow = new Authflow(primary, authDir, {
     authTitle: Titles.MinecraftNintendoSwitch,
     deviceType: 'Nintendo',
     flow: 'live'
@@ -45,18 +81,40 @@ function startMicrosoftLink (accountId) {
 
   ;(async () => {
     try {
-      const keypair = crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).toString('base64')
-      const { chain } = await flow.getMinecraftBedrockToken(keypair)
-      const jwt = chain[1]
-      const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64').toString())
-      const extra = payload.extraData || {}
+      await flow.getXboxToken()
 
-      const result = linkMicrosoftToAccount(accountId, {
-        xuid: extra.XUID,
-        displayName: extra.displayName || 'Player',
-        mcUuid: extra.identity || null
-      })
+      if (!hasLiveToken(primary, authDir)) {
+        entry.status = 'error'
+        entry.error = 'auth_not_cached'
+        return
+      }
 
+      if (gamertag && gamertag !== primary) {
+        mirrorAuthCache(primary, gamertag, authDir)
+      }
+
+      let msProfile = {
+        xuid: account.minecraft.uuid,
+        displayName: gamertag,
+        mcUuid: account.minecraft.uuid
+      }
+
+      try {
+        const keypair = crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).toString('base64')
+        const { chain } = await flow.getMinecraftBedrockToken(keypair)
+        const jwt = chain[1]
+        const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64').toString())
+        const extra = payload.extraData || {}
+        msProfile = {
+          xuid: extra.XUID || account.minecraft.uuid,
+          displayName: extra.displayName || gamertag,
+          mcUuid: extra.identity || account.minecraft.uuid
+        }
+      } catch (e) {
+        /* live token is enough for proxy — profile fields are optional */
+      }
+
+      const result = linkMicrosoftToAccount(accountId, msProfile)
       if (!result.ok) {
         entry.status = 'error'
         entry.error = result.error
