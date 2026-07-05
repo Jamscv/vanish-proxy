@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paradox Network — Bedrock Proxy</title>
+  <meta name="description" content="Paradox Network — premium Lifeboat Bedrock proxy with modules, ESP, and Microsoft account linking.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="mesh"></div>
+  <div class="grid-bg"></div>
+
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/">
+        <div class="brand-mark">P</div>
+        <span>Paradox Network</span>
+      </a>
+      <div class="nav-actions" id="nav-actions">
+        <a class="btn btn-ghost" href="#features">Features</a>
+        <a class="btn btn-primary" href="/auth/login" id="btn-signin">Sign in</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Lifeboat 1.26.30</div>
+        <h1>Play smarter with <span class="accent">Paradox Network</span></h1>
+        <p class="lead">
+          A polished Bedrock proxy built for Lifeboat — modules, resource pack HUD,
+          ore ESP, and a linked Microsoft account for your profile.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/auth/login">Link Microsoft Account</a>
+          <a class="btn btn-ghost" href="#connect">How to connect</a>
+        </div>
+      </div>
+
+      <div class="card hero-card">
+        <h3 style="margin-bottom:0.5rem;font-size:1.1rem;">Server status</h3>
+        <p style="color:var(--muted);font-size:0.9rem;">Connect through the proxy — your client talks to Paradox, Paradox talks to Lifeboat.</p>
+        <div class="stat-row">
+          <div class="stat"><strong>1.26.30</strong><small>Protocol</small></div>
+          <div class="stat"><strong>100</strong><small>Slots</small></div>
+          <div class="stat"><strong>Live</strong><small>Proxy</small></div>
+        </div>
+        <div class="connect-box" id="connect">play.paradoxnetwork.online : 19132</div>
+      </div>
+    </header>
+
+    <section id="features">
+      <h2 class="section-title">What you get</h2>
+      <div class="features">
+        <div class="card feature">
+          <div class="feature-icon">⚡</div>
+          <h3>Module suite</h3>
+          <p>AutoMine, OreESP, StorageESP, fly, combat tools, and more — tuned for Lifeboat.</p>
+        </div>
+        <div class="card feature">
+          <div class="feature-icon">◈</div>
+          <h3>Custom HUD pack</h3>
+          <p>Injected resource pack with arraylist, ESP glyphs, and a clean dark UI overlay.</p>
+        </div>
+        <div class="card feature">
+          <div class="feature-icon">⛓</div>
+          <h3>Account linking</h3>
+          <p>Sign in with Microsoft on the web, generate a code, and run <code>.link</code> in-game.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">Link your account</h2>
+      <div class="card">
+        <ol class="steps">
+          <li>Sign in with Microsoft on this site.</li>
+          <li>Open your dashboard and copy the 6-character link code.</li>
+          <li>Join Paradox Network in Minecraft and run <strong>.link &lt;code&gt;</strong>.</li>
+          <li>Your web profile and in-game name are now linked.</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      <span>© Paradox Network</span>
+      <span>paradoxnetwork.online</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

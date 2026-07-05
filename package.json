@@ -5,6 +5,7 @@
   "main": "proxy.js",
   "scripts": {
     "start": "node proxy.js",
+    "start:web": "node web/server.js",
     "dev": "node proxy.js",
     "build-pack": "node scripts/build-pack.js",
     "postinstall": "node scripts/patch-loginverify.js && node scripts/patch-clientcount.js && node scripts/patch-keyexchange.js && node scripts/patch-relay.js"
@@ -20,7 +21,10 @@
   "author": "Paradox Network",
   "license": "MIT",
   "dependencies": {
+    "@azure/msal-node": "^2.16.3",
     "bedrock-protocol": "3.57.0",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
     "raknet-native": "^1.2.3"
   },
   "engines": {
