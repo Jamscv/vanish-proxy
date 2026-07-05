@@ -5,59 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Features — Paradox Network</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
   <div class="bg bg-gradient"></div>
-  <div class="bg bg-grid"></div>
-  <div class="bg bg-noise"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <header class="page-head fade-in">
-        <p class="label">Module suite</p>
+      <header class="page-head">
+        <p class="label">Modules</p>
         <h1>Proxy features</h1>
-        <p class="lead">All commands use the <span class="cmd-chip">/?</span> prefix. On Lifeboat, run <span class="cmd-chip">/?disabler on</span> before enabling modules.</p>
+        <p class="lead">All commands use <span class="cmd-chip">/?</span>. On Lifeboat run <span class="cmd-chip">/?disabler on</span> first.</p>
       </header>
-      <div class="grid-2 fade-in">
-        <div class="card card-interactive">
-          <div class="feature-icon">⛏</div>
-          <p class="label">Mining</p>
-          <h3 style="margin-bottom:0.5rem;">AutoMine · OreESP · StorageESP</h3>
-          <p class="text-sm text-muted">Automated vein mining, ore glyph ESP, and storage overlays via injected resource pack.</p>
-        </div>
-        <div class="card card-interactive">
-          <div class="feature-icon">⚔</div>
-          <p class="label">Combat</p>
-          <h3 style="margin-bottom:0.5rem;">KillAura · Aimbot · Tracers</h3>
-          <p class="text-sm text-muted">Entity tracking, aim assistance, and visual tracers tuned for Lifeboat PvP.</p>
-        </div>
-        <div class="card card-interactive">
-          <div class="feature-icon">✈</div>
-          <p class="label">Movement</p>
-          <h3 style="margin-bottom:0.5rem;">Fly · BlockTP · NoFall</h3>
-          <p class="text-sm text-muted">Tick-zero compatible flight and teleport with Lifeboat disabler integration.</p>
-        </div>
-        <div class="card card-interactive">
-          <div class="feature-icon">◈</div>
-          <p class="label">HUD</p>
-          <h3 style="margin-bottom:0.5rem;">Arraylist · Fullbright · Pack</h3>
-          <p class="text-sm text-muted">Custom HUD injection merged with Lifeboat packs — module list, ESP glyphs, dark overlay.</p>
-        </div>
+      <div class="grid-2">
+        <div class="card"><p class="label">Mining</p><h3>AutoMine · OreESP · StorageESP</h3><p class="text-sm text-muted">Automated mining, ore ESP, and storage overlays via injected pack.</p></div>
+        <div class="card"><p class="label">Combat</p><h3>KillAura · Aimbot · Tracers</h3><p class="text-sm text-muted">Entity tracking and aim assistance for Lifeboat PvP.</p></div>
+        <div class="card"><p class="label">Movement</p><h3>Fly · BlockTP · NoFall</h3><p class="text-sm text-muted">Flight and teleport with Lifeboat disabler integration.</p></div>
+        <div class="card"><p class="label">HUD</p><h3>Arraylist · Fullbright</h3><p class="text-sm text-muted">Custom HUD injection with module list and ESP glyphs.</p></div>
       </div>
-      <div class="text-center mt-2 fade-in">
-        <a class="btn btn-primary btn-lg" href="/register">Get started</a>
+      <div class="text-center mt-2">
+        <a class="btn btn-primary" href="/register">Create account</a>
       </div>
     </main>
-    <footer class="container footer">
-      <span>© 2026 Paradox Network</span>
-      <div class="footer-links"><a href="/">Home</a><a href="/connect">Connect</a></div>
-    </footer>
   </div>
-  <script src="/assets/site.js"></script>
+  <script src="/assets/site.js?v=3"></script>
   <script>Site.initPage('features')</script>
 </body>
 </html>

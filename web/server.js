@@ -1,5 +1,6 @@
 'use strict'
 
+const fs = require('fs')
 const path = require('path')
 const express = require('express')
 const session = require('express-session')
@@ -25,6 +26,7 @@ const config = new Config(path.join(__dirname, '..', 'config.json'))
 const webCfg = config.get('web') || {}
 const PORT = webCfg.port || 3000
 const BASE_URL = (webCfg.baseUrl || `http://localhost:${PORT}`).replace(/\/$/, '')
+const PUBLIC_DIR = path.join(__dirname, 'public')
 
 const app = express()
 app.set('trust proxy', 1)
@@ -38,13 +40,24 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: webCfg.cookieSecure === true || (webCfg.cookieSecure !== false && BASE_URL.startsWith('https')),
+    secure: webCfg.cookieSecure === true,
     sameSite: 'lax',
     maxAge: 14 * 24 * 60 * 60 * 1000
   }
 }))
 
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }))
+app.use('/assets', express.static(path.join(PUBLIC_DIR, 'assets'), {
+  maxAge: '1h',
+  setHeaders (res, filePath) {
+    if (filePath.endsWith('.js')) res.setHeader('Cache-Control', 'no-cache')
+  }
+}))
+
+function saveSession (req) {
+  return new Promise((resolve, reject) => {
+    req.session.save(err => err ? reject(err) : resolve())
+  })
+}
 
 function requireAuth (req, res, next) {
   if (!req.session?.userId) return res.status(401).json({ error: 'not_authenticated' })
@@ -59,6 +72,26 @@ function requireAuthPage (req, res, next) {
   next()
 }
 
+function requireLinkedPage (req, res, next) {
+  if (!req.session?.userId) {
+    return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl || '/connect')}`)
+  }
+  const state = getDashboardState(req.session.userId)
+  if (!state?.minecraft?.name) return res.redirect('/dashboard')
+  next()
+}
+
+function sendPage (res, file, boot = null) {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, file), 'utf8')
+  let out = html
+  if (boot) {
+    const safe = JSON.stringify(boot).replace(/</g, '\\u003c')
+    out = html.replace('</head>', `<script>window.__PX_BOOT__=${safe}</script></head>`)
+  }
+  res.set('Cache-Control', 'no-store')
+  res.type('html').send(out)
+}
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'paradox-web', version: 2 })
 })
@@ -67,7 +100,7 @@ app.get('/api/servers', (_req, res) => {
   res.json({ servers: Object.values(SERVERS) })
 })
 
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', async (req, res) => {
   const { username, email, password } = req.body || {}
   const result = createWebAccount({ username, email, password })
   if (!result.ok) {
@@ -81,15 +114,25 @@ app.post('/api/auth/register', (req, res) => {
     return res.status(400).json({ error: result.error, message: msgs[result.error] })
   }
   req.session.userId = result.account.id
-  res.json({ ok: true, account: result.account })
+  try {
+    await saveSession(req)
+    res.json({ ok: true, account: result.account })
+  } catch (e) {
+    res.status(500).json({ error: 'session_failed' })
+  }
 })
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const { login, password } = req.body || {}
   const result = authenticateWebUser(login, password)
   if (!result.ok) return res.status(401).json({ error: 'invalid_credentials' })
   req.session.userId = result.account.id
-  res.json({ ok: true, account: result.account })
+  try {
+    await saveSession(req)
+    res.json({ ok: true, account: result.account })
+  } catch (e) {
+    res.status(500).json({ error: 'session_failed' })
+  }
 })
 
 app.post('/api/auth/logout', (req, res) => {
@@ -99,10 +142,7 @@ app.post('/api/auth/logout', (req, res) => {
 app.get('/api/me', (req, res) => {
   if (!req.session?.userId) return res.json({ authenticated: false })
   const state = getDashboardState(req.session.userId)
-  if (!state) {
-    req.session.destroy(() => {})
-    return res.json({ authenticated: false })
-  }
+  if (!state) return res.json({ authenticated: false, error: 'account_not_found' })
   res.json({ authenticated: true, ...state })
 })
 
@@ -158,27 +198,32 @@ app.post('/api/microsoft/complete/:authId', requireAuth, (req, res) => {
   res.json({ ok: true, account })
 })
 
-const HTML_PAGES = {
-  '/register': { file: 'register.html' },
-  '/login': { file: 'login.html' },
-  '/servers': { file: 'servers.html', auth: true },
-  '/dashboard': { file: 'dashboard.html', auth: true },
-  '/features': { file: 'features.html' },
-  '/connect': { file: 'connect.html' }
-}
+app.get('/register', (_req, res) => sendPage(res, 'register.html'))
+app.get('/login', (_req, res) => sendPage(res, 'login.html'))
+app.get('/features', (_req, res) => sendPage(res, 'features.html'))
 
-for (const [route, cfg] of Object.entries(HTML_PAGES)) {
-  const handlers = []
-  if (cfg.auth) handlers.push(requireAuthPage)
-  handlers.push((_req, res) => {
-    res.sendFile(path.join(__dirname, 'public', cfg.file))
-  })
-  app.get(route, ...handlers)
-}
+app.get('/servers', requireAuthPage, (req, res) => {
+  const state = getDashboardState(req.session.userId)
+  if (!state) return res.redirect('/login')
+  sendPage(res, 'servers.html', state)
+})
+
+app.get('/dashboard', requireAuthPage, (req, res) => {
+  const state = getDashboardState(req.session.userId)
+  if (!state) return res.redirect('/login')
+  sendPage(res, 'dashboard.html', state)
+})
+
+app.get('/connect', requireLinkedPage, (req, res) => {
+  const state = getDashboardState(req.session.userId)
+  sendPage(res, 'connect.html', state)
+})
+
+app.get('/', (_req, res) => sendPage(res, 'index.html'))
 
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'not_found' })
-  res.sendFile(path.join(__dirname, 'public', 'index.html'))
+  sendPage(res, 'index.html')
 })
 
 if (webCfg.enabled !== false) {

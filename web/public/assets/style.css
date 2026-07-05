@@ -45,28 +45,7 @@ body {
     radial-gradient(ellipse 35% 25% at 90% 10%, rgba(139, 92, 246, 0.12), transparent 55%),
     radial-gradient(ellipse 30% 20% at 5% 80%, rgba(59, 130, 246, 0.08), transparent 50%);
 }
-.bg-grid {
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black, transparent);
-}
-.bg-orb {
-  width: 420px; height: 420px; border-radius: 50%;
-  position: absolute; filter: blur(80px); opacity: 0.35;
-  animation: orbDrift 18s var(--ease) infinite;
-}
-.bg-orb-1 { top: -120px; right: -80px; background: var(--blue); }
-.bg-orb-2 { bottom: -160px; left: -100px; background: var(--purple); animation-delay: -6s; }
-@keyframes orbDrift {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-30px, 20px) scale(1.08); }
-}
-.bg-noise {
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
+
 
 .shell { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
 .container { width: min(1120px, 92vw); margin: 0 auto; padding: 0 1rem 4rem; flex: 1; }
@@ -213,56 +192,37 @@ h2 { font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.15; }
 
 /* Hero */
 .hero {
-  padding: 5rem 0 3.5rem;
-  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 3.5rem; align-items: center;
+  padding: 4rem 0 3rem;
+  display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 3rem; align-items: center;
 }
-@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 2.5rem; gap: 2rem; } }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 2rem; } }
 
-.hero-badge {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.35rem 0.85rem; border-radius: 999px;
-  font-size: 0.75rem; font-weight: 600; color: var(--blue-soft);
-  background: rgba(79,124,255,0.1); border: 1px solid rgba(79,124,255,0.2);
-  margin-bottom: 1.25rem;
-}
-.hero-badge-dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--success); box-shadow: 0 0 8px var(--success);
-  animation: pulse 2s ease infinite;
-}
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-
-.hero-visual { display: flex; justify-content: center; position: relative; }
-.hero-logo-wrap {
-  position: relative;
-  padding: 2rem;
-}
-.hero-logo-wrap::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: radial-gradient(circle, var(--blue-glow) 0%, transparent 70%);
-  opacity: 0.5;
-}
+.hero-visual { display: flex; justify-content: center; }
 .hero-logo {
-  position: relative;
-  width: min(280px, 70vw);
-  filter: drop-shadow(0 24px 60px rgba(79,124,255,0.3));
-  animation: float 7s var(--ease) infinite;
-}
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-10px) rotate(1deg); }
+  width: min(200px, 50vw);
+  filter: drop-shadow(0 16px 40px rgba(79,124,255,0.25));
 }
 
-.hero-stats {
-  display: flex; gap: 2rem; margin-top: 2.5rem; padding-top: 2rem;
-  border-top: 1px solid var(--border);
+.steps-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;
+  margin-top: 1rem;
 }
-.hero-stat-value {
-  font-family: var(--display); font-size: 1.5rem; font-weight: 700;
-  color: var(--text); line-height: 1;
+@media (max-width: 768px) { .steps-row { grid-template-columns: 1fr; } }
+
+.step-card {
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem;
 }
-.hero-stat-label { font-size: 0.75rem; color: var(--dim); margin-top: 0.25rem; }
+.step-card-num {
+  display: inline-flex; width: 28px; height: 28px; border-radius: 8px;
+  align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 700; color: var(--blue-soft);
+  background: rgba(79,124,255,0.1); border: 1px solid rgba(79,124,255,0.15);
+  margin-bottom: 0.75rem;
+}
+.step-card h3 { font-size: 1rem; margin-bottom: 0.35rem; }
 
 /* Grid */
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }

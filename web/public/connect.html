@@ -5,59 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Connect — Paradox Network</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
   <div class="bg bg-gradient"></div>
-  <div class="bg bg-grid"></div>
-  <div class="bg bg-noise"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <header class="page-head fade-in">
-        <p class="label">Lifeboat mode</p>
-        <h1>How to connect</h1>
-        <p class="lead">You need a Paradox website account and Lifeboat selected as your server mode before linking in-game.</p>
+      <header class="page-head">
+        <p class="label">Lifeboat</p>
+        <h1>Connect</h1>
+        <p class="lead">Your account is linked. Join the proxy below.</p>
       </header>
-
-      <div class="card card-glow fade-in text-center mb-2">
+      <div class="card text-center mb-2">
         <p class="label">Server address</p>
-        <div class="code-box" style="font-size:1.15rem;letter-spacing:0.04em;">play.paradoxnetwork.online:19132</div>
-        <p class="text-sm" style="color:var(--dim);">Protocol 1.26.30 · Commands: <span class="cmd-chip">/?help</span></p>
+        <div class="code-box" style="font-size:1.1rem;letter-spacing:0.04em;">play.paradoxnetwork.online:19132</div>
+        <p class="text-sm text-muted">Protocol 1.26.30 · <span class="cmd-chip">/?help</span></p>
       </div>
-
-      <div class="grid-2 fade-in">
-        <div class="card">
-          <div class="flow-num">1</div>
-          <h3 class="flow-title">Create account</h3>
-          <p class="text-sm text-muted"><a href="/register" style="color:var(--blue-soft);text-decoration:none;">Register</a> on the website with username, email, and password.</p>
-        </div>
-        <div class="card">
-          <div class="flow-num">2</div>
-          <h3 class="flow-title">Select Lifeboat</h3>
-          <p class="text-sm text-muted">Pick Lifeboat on the <a href="/servers" style="color:var(--blue-soft);text-decoration:none;">server page</a> before linking.</p>
-        </div>
-        <div class="card">
-          <div class="flow-num">3</div>
-          <h3 class="flow-title">Link Minecraft</h3>
-          <p class="text-sm text-muted">Dashboard → arm link → join proxy → get disconnected → run <span class="cmd-chip">/?link &lt;code&gt;</span></p>
-        </div>
-        <div class="card">
-          <div class="flow-num">4</div>
-          <h3 class="flow-title">Link Microsoft</h3>
-          <p class="text-sm text-muted">After Minecraft links, the Microsoft button appears on your dashboard.</p>
-        </div>
+      <div class="card">
+        <p class="text-sm text-muted">First join downloads the resource pack and signs you in. After that you'll load into Lifeboat with full module access.</p>
       </div>
     </main>
-    <footer class="container footer">
-      <span>© 2026 Paradox Network</span>
-      <div class="footer-links"><a href="/dashboard">Dashboard</a><a href="/">Home</a></div>
-    </footer>
   </div>
-  <script src="/assets/site.js"></script>
+  <script src="/assets/site.js?v=3"></script>
   <script>Site.initPage('connect')</script>
 </body>
 </html>

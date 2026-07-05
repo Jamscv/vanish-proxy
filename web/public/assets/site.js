@@ -1,36 +1,50 @@
 const NAV = [
-  { href: '/', label: 'Home', id: 'home', hideSm: false },
+  { href: '/', label: 'Home', id: 'home' },
   { href: '/features', label: 'Features', id: 'features', hideSm: true },
-  { href: '/connect', label: 'Connect', id: 'connect', hideSm: true }
+  { href: '/connect', label: 'Connect', id: 'connect', hideSm: true, linkedOnly: true }
 ]
+
+function consumeBoot () {
+  if (!window.__PX_BOOT__) return null
+  const boot = window.__PX_BOOT__
+  delete window.__PX_BOOT__
+  return { authenticated: true, ...boot }
+}
 
 function renderNav (activeId, mountId = 'nav-root') {
   const el = document.getElementById(mountId)
   if (!el) return
 
-  const links = NAV.map(n =>
-    `<a class="nav-link${n.hideSm ? ' hide-sm' : ''}${n.id === activeId ? ' active' : ''}" href="${n.href}">${n.label}</a>`
-  ).join('')
+  const boot = window.__PX_BOOT__
+  const linked = !!(boot?.minecraft?.name)
+
+  const links = NAV
+    .filter(n => !n.linkedOnly || linked)
+    .map(n =>
+      `<a class="nav-link${n.hideSm ? ' hide-sm' : ''}${n.id === activeId ? ' active' : ''}" href="${n.href}">${n.label}</a>`
+    ).join('')
 
   el.innerHTML = `
     <header class="nav">
       <a class="brand" href="/">
-        <img src="/assets/paradox.png" alt="" width="38" height="38">
+        <img src="/assets/paradox.png" alt="" width="36" height="36">
         <span>Paradox Network</span>
       </a>
-      <div class="nav-links">
+      <nav class="nav-links">
         ${links}
         <span class="nav-end" id="nav-auth"></span>
-      </div>
+      </nav>
     </header>
   `
   refreshNavAuth()
 }
 
 async function api (path, opts = {}) {
+  const headers = { ...(opts.headers || {}) }
+  if (opts.body) headers['Content-Type'] = 'application/json'
   const res = await fetch(path, {
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    headers,
     ...opts
   })
   let data = null
@@ -44,10 +58,19 @@ async function api (path, opts = {}) {
 async function refreshNavAuth () {
   const slot = document.getElementById('nav-auth')
   if (!slot) return
+
+  const boot = window.__PX_BOOT__
+  if (boot) {
+    const name = boot.username || boot.email?.split('@')[0] || 'Account'
+    const dest = boot.serverMode ? '/dashboard' : '/servers'
+    slot.innerHTML = `<a class="btn btn-ghost btn-sm" href="${dest}">@${name}</a>`
+    return
+  }
+
   try {
     const { data } = await api('/api/me')
     if (data?.authenticated) {
-      const name = data.username || data.email || 'Account'
+      const name = data.username || data.email?.split('@')[0] || 'Account'
       const dest = data.serverMode ? '/dashboard' : '/servers'
       slot.innerHTML = `<a class="btn btn-ghost btn-sm" href="${dest}">@${name}</a>`
     } else {
@@ -62,18 +85,28 @@ async function refreshNavAuth () {
 }
 
 async function requireAuth (redirect) {
+  const boot = consumeBoot()
+  if (boot) return boot
+
   const next = redirect || `${location.pathname}${location.search}`
   try {
-    const { data } = await api('/api/me')
+    const { res, data } = await api('/api/me')
     if (!data?.authenticated) {
-      location.href = `/login?next=${encodeURIComponent(next)}`
-      return null
+      if (res.status === 401 || !data?.authenticated) {
+        location.href = `/login?next=${encodeURIComponent(next)}`
+        return null
+      }
     }
     return data
   } catch (e) {
     toast('Could not reach server. Try refreshing.')
     return null
   }
+}
+
+function peekBoot () {
+  if (!window.__PX_BOOT__) return null
+  return { authenticated: true, ...window.__PX_BOOT__ }
 }
 
 function resolveStep (user) {
@@ -87,6 +120,10 @@ function resolveStep (user) {
 
 function displayName (user) {
   return user?.username || user?.email?.split('@')[0] || 'Player'
+}
+
+function isLinked (user) {
+  return !!(user?.minecraft?.name)
 }
 
 function getNextParam () {
@@ -126,7 +163,7 @@ async function copyText (text) {
       toast('Copied to clipboard')
       return true
     } catch (e2) {
-      toast('Could not copy — select and copy manually')
+      toast('Could not copy')
       return false
     } finally {
       document.body.removeChild(ta)
@@ -134,10 +171,18 @@ async function copyText (text) {
   }
 }
 
+function showConnectNav (show) {
+  const link = document.querySelector('.nav-links a[href="/connect"]')
+  if (link) link.style.display = show ? '' : 'none'
+}
+
 function initPage (pageId) {
   renderNav(pageId)
+  const boot = window.__PX_BOOT__
+  if (boot) showConnectNav(!!boot.minecraft?.name)
 }
 
 window.Site = {
-  initPage, requireAuth, refreshNavAuth, toast, copyText, getNextParam, api, resolveStep, displayName
+  initPage, requireAuth, refreshNavAuth, toast, copyText, getNextParam,
+  api, resolveStep, displayName, isLinked, peekBoot, consumeBoot, showConnectNav
 }

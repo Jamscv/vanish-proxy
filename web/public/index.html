@@ -3,81 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Paradox Network — premium Bedrock proxy with linked accounts, module injection, and Lifeboat support.">
   <title>Paradox Network</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
   <div class="bg bg-gradient"></div>
-  <div class="bg bg-grid"></div>
-  <div class="bg bg-orb bg-orb-1"></div>
-  <div class="bg bg-orb bg-orb-2"></div>
-  <div class="bg bg-noise"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <section class="hero fade-in">
+      <section class="hero">
         <div>
-          <div class="hero-badge"><span class="hero-badge-dot"></span> Lifeboat mode live</div>
-          <h1>Bedrock proxy built for <span class="accent">serious players</span></h1>
-          <p class="lead">Create a Paradox account, select your server, link Minecraft and Microsoft — then connect with full module access. Commands use <span class="cmd-chip">/?</span> prefix.</p>
+          <p class="label">Lifeboat · 1.26.30</p>
+          <h1>Premium Bedrock proxy with <span class="accent">linked accounts</span></h1>
+          <p class="lead">Register, select Lifeboat, link your Minecraft and Microsoft accounts — then play with the full module suite. Commands use <span class="cmd-chip">/?</span>.</p>
           <div class="gap-1 mt-2">
-            <a class="btn btn-primary btn-lg" href="/register">Create account</a>
-            <a class="btn btn-secondary btn-lg" href="/features">Explore features</a>
-          </div>
-          <div class="hero-stats">
-            <div>
-              <div class="hero-stat-value">1.26.30</div>
-              <div class="hero-stat-label">Protocol</div>
-            </div>
-            <div>
-              <div class="hero-stat-value">/?</div>
-              <div class="hero-stat-label">Command prefix</div>
-            </div>
-            <div>
-              <div class="hero-stat-value">Multi</div>
-              <div class="hero-stat-label">Server ready</div>
-            </div>
+            <a class="btn btn-primary btn-lg" href="/register">Get started</a>
+            <a class="btn btn-secondary btn-lg" href="/features">Features</a>
           </div>
         </div>
         <div class="hero-visual">
-          <div class="hero-logo-wrap">
-            <img class="hero-logo" src="/assets/paradox.png" alt="Paradox Network">
-          </div>
+          <img class="hero-logo" src="/assets/paradox.png" alt="Paradox Network">
         </div>
       </section>
 
-      <section class="grid-3 mt-2">
-        <div class="card card-interactive flow-card fade-in fade-in-delay-1">
-          <div class="flow-num">1</div>
-          <h3 class="flow-title">Website account</h3>
-          <p class="text-sm text-muted">Register with username, email, and password. Dashboard access requires a Paradox account — separate from Minecraft or Microsoft.</p>
+      <section class="steps-row">
+        <div class="step-card">
+          <span class="step-card-num">1</span>
+          <h3>Create account</h3>
+          <p class="text-sm text-muted">Sign up on the website — separate from your Minecraft or Microsoft login.</p>
         </div>
-        <div class="card card-interactive flow-card fade-in fade-in-delay-2">
-          <div class="flow-num">2</div>
-          <h3 class="flow-title">Select Lifeboat</h3>
-          <p class="text-sm text-muted">Choose your server mode before linking. Multi-server architecture is built in — Lifeboat is available now, more networks coming.</p>
+        <div class="step-card">
+          <span class="step-card-num">2</span>
+          <h3>Select Lifeboat</h3>
+          <p class="text-sm text-muted">Pick your server mode before linking. More servers coming soon.</p>
         </div>
-        <div class="card card-interactive flow-card fade-in fade-in-delay-3">
-          <div class="flow-num">3</div>
-          <h3 class="flow-title">Link &amp; play</h3>
-          <p class="text-sm text-muted">Arm your link on the dashboard, join the proxy, get disconnected with a code, then run <span class="cmd-chip">/?link</span>. Microsoft links after.</p>
+        <div class="step-card">
+          <span class="step-card-num">3</span>
+          <h3>Link &amp; play</h3>
+          <p class="text-sm text-muted">Arm link on dashboard, join proxy, run <span class="cmd-chip">/?link</span>, then connect.</p>
         </div>
       </section>
     </main>
     <footer class="container footer">
       <span>© 2026 Paradox Network</span>
-      <div class="footer-links">
-        <a href="/connect">Connect</a>
-        <a href="https://paradoxnetwork.online">paradoxnetwork.online</a>
-      </div>
     </footer>
   </div>
-  <script src="/assets/site.js"></script>
+  <script src="/assets/site.js?v=3"></script>
   <script>Site.initPage('home')</script>
 </body>
 </html>
