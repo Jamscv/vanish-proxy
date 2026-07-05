@@ -133,7 +133,7 @@ function tryClearHeadBlocks (player, authParams, des) {
       continue
     }
 
-    const face = pickBlockFace(authParams.position, slot)
+    const face = pickBlockFace(miningLookPos(player, authParams), slot)
     const done = breakBlock(player, authParams, slot, face, player._amBodyMiningState, HEAD_BREAK_MS, des)
     if (done) {
       player._amKnownAir.add(k)
@@ -154,6 +154,18 @@ function tryClearHeadBlocks (player, authParams, des) {
   player._amHeadClearQueue = []
   player._amBodyMiningState = {}
   return false
+}
+
+function miningLookPos (player, authParams) {
+  return player._amMineAnchor || authParams.position
+}
+
+/** Keep auth look on the current break target during post-break cooldown only (no move_player snap). */
+function holdMiningLook (player, authParams, des) {
+  const target = player._amHeadClearQueue?.[0] || player._automineVein?.[0]
+  if (!target) return
+  applyMiningLook(authParams, miningLookPos(player, authParams), target)
+  if (des) des._meteorReserialize = true
 }
 
 function sqDist (a, b) {
@@ -376,7 +388,10 @@ module.exports = {
       if (!player._automineEnabled || !player._amRid) return
 
       const now = Date.now()
-      if (!player._amBodyClear && player._amNextAt && now < player._amNextAt) return
+      if (!player._amBodyClear && player._amNextAt && now < player._amNextAt) {
+        holdMiningLook(player, data.params, des)
+        return
+      }
 
       for (const [k, ts] of player._amPendingBreaks) {
         if (now - ts > 1000) {
@@ -433,7 +448,7 @@ module.exports = {
           return
         }
 
-        const face = pickBlockFace(data.params.position, block)
+        const face = pickBlockFace(miningLookPos(player, data.params), block)
         const done = breakBlock(player, data.params, block, face, player._miningState, BREAK_DURATION_MS, des)
         if (done) {
           const key = `${block.x},${block.y},${block.z}`
@@ -798,7 +813,7 @@ function stepFlight (player, authParams) {
 function snapMinePosition (player, authParams, block) {
   const rid = player._runtimeId || player._amRid
   if (!rid || !authParams?.position) return
-  if (block) applyMiningLook(authParams, authParams.position, block)
+  if (block) applyMiningLook(authParams, miningLookPos(player, authParams), block)
   try {
     player.queue('move_player', {
       runtime_id: Number(rid),
@@ -837,7 +852,7 @@ function breakBlock (player, authParams, target, face, state, breakDuration, des
   const pos = { x: Math.floor(target.x), y: Math.floor(target.y), z: Math.floor(target.z) }
   let currentActions = []
 
-  applyMiningLook(authParams, authParams.position, target)
+  applyMiningLook(authParams, miningLookPos(player, authParams), target)
 
   if (!state.startedAt) {
     state.startedAt = now
