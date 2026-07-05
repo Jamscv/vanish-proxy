@@ -118,9 +118,9 @@ const handlePackDownload = createHandlePackDownload({
 const {
   resolvePlayerAccess,
   isAccountPlayAuthorized,
-  ensureMicrosoftAuth
+  ensureMicrosoftAuth,
+  disconnectForJoinLink
 } = require('./core/player-access')
-const { startLinkLobby } = require('./core/link-lobby')
 const accountLinkMod = require('./modules/account-link')
 
 // ─── Pack injection override (Meteor style for Lifeboat) ───────────────────
@@ -153,8 +153,8 @@ relay.openUpstreamConnection = async function (player, clientAddr) {
   player._paradoxLinked = !!access.account?.minecraft?.name
 
   if (!access.authorized) {
-    console.log(`[Access] Link lobby for ${name} (not linked/whitelisted)`)
-    startLinkLobby(player, config)
+    console.log(`[Access] Link code disconnect for ${name} (not linked/whitelisted)`)
+    disconnectForJoinLink(player)
     return
   }
 
@@ -215,12 +215,8 @@ relay.on('connect', (player) => {
   }
 
   if (!player._paradoxAuthorized) {
-    const { createLogger } = require('./core/logger')
-    const log = createLogger('Paradox')
-    const chatCmd = require('./modules/chat-commands')
-    if (typeof chatCmd.onPlayer === 'function') {
-      chatCmd.onPlayer(player, relay, config, log)
-    }
+    console.log(`[Access] Unlinked join ${player.profile?.name || 'Unknown'} — sending link code`)
+    disconnectForJoinLink(player)
     return
   }
 

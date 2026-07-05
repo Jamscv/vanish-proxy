@@ -12,7 +12,7 @@ const {
   authenticateWebUser,
   setServerMode,
   clearServerMode,
-  armMinecraftLink,
+  redeemJoinCode,
   getDashboardState,
   SERVERS
 } = require('../core/account-store')
@@ -159,14 +159,17 @@ app.post('/api/server/clear', requireAuth, (req, res) => {
   res.json(result)
 })
 
-app.post('/api/minecraft/arm', requireAuth, (req, res) => {
-  const gamertag = req.body?.gamertag
-  const result = armMinecraftLink(req.session.userId, gamertag)
+app.post('/api/minecraft/redeem', requireAuth, (req, res) => {
+  const code = req.body?.code
+  const result = redeemJoinCode(req.session.userId, code)
   if (!result.ok) {
     const msgs = {
       no_server: 'Select a server first.',
       already_linked: 'Minecraft account already linked.',
-      invalid_gamertag: 'Enter your Minecraft gamertag.'
+      missing_code: 'Enter the link code from the disconnect message.',
+      invalid_code: 'Invalid code — join the server again for a new one.',
+      expired_code: 'Code expired — join the server again for a new one.',
+      already_linked_other: 'That gamertag is already linked to another account.'
     }
     return res.status(400).json({ error: result.error, message: msgs[result.error] })
   }

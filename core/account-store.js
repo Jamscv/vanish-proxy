@@ -6,6 +6,7 @@ const crypto = require('crypto')
 
 const DATA_DIR = path.join(__dirname, '..', 'data')
 const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json')
+const PENDING_JOINS_FILE = path.join(DATA_DIR, 'pending-joins.json')
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_LEN = 6
@@ -264,6 +265,111 @@ function findArmedLinkForGamertag (name) {
   return null
 }
 
+function getPendingDb () {
+  return readJson(PENDING_JOINS_FILE, { entries: [] })
+}
+
+function savePendingDb (db) {
+  writeJson(PENDING_JOINS_FILE, db)
+}
+
+function prunePendingDb (db) {
+  const now = Date.now()
+  db.entries = (db.entries || []).filter(e => e.expiresAt > now)
+  return db
+}
+
+/** Proxy calls this when an unlinked player joins — code is shown in disconnect message. */
+function createJoinLinkCode (minecraftProfile) {
+  const uuid = minecraftProfile.uuid || minecraftProfile.xuid || null
+  const name = String(minecraftProfile.name || '').trim()
+  if (!name) return { ok: false, error: 'no_profile' }
+
+  const db = getDb()
+  for (const acc of Object.values(db.accounts)) {
+    if (acc.minecraft?.name &&
+        acc.minecraft.name.toLowerCase() === name.toLowerCase()) {
+      return { ok: false, error: 'already_linked' }
+    }
+    if (uuid && acc.minecraft?.uuid &&
+        acc.minecraft.uuid === String(uuid)) {
+      return { ok: false, error: 'already_linked' }
+    }
+  }
+
+  let pending = prunePendingDb(getPendingDb())
+  const key = name.toLowerCase()
+  pending.entries = pending.entries.filter(e => e.gamertag.toLowerCase() !== key)
+
+  const code = genLinkCode()
+  const entry = {
+    code,
+    gamertag: name,
+    uuid: uuid ? String(uuid) : null,
+    expiresAt: Date.now() + CODE_TTL_MS,
+    createdAt: Date.now()
+  }
+  pending.entries.push(entry)
+  savePendingDb(pending)
+
+  return { ok: true, code, gamertag: name, expiresAt: entry.expiresAt }
+}
+
+/** Dashboard redeems a code from an in-game disconnect message. */
+function redeemJoinCode (accountId, code) {
+  const normalized = String(code || '').trim().toUpperCase()
+  if (!normalized) return { ok: false, error: 'missing_code' }
+
+  const db = getDb()
+  const acc = db.accounts[accountId]
+  if (!acc) return { ok: false, error: 'not_found' }
+  if (!acc.serverMode) return { ok: false, error: 'no_server' }
+  if (acc.minecraft?.name) return { ok: false, error: 'already_linked' }
+
+  let pending = prunePendingDb(getPendingDb())
+  const idx = pending.entries.findIndex(e => e.code === normalized)
+  if (idx < 0) {
+    savePendingDb(pending)
+    return { ok: false, error: 'invalid_code' }
+  }
+
+  const entry = pending.entries[idx]
+  if (entry.expiresAt <= Date.now()) {
+    pending.entries.splice(idx, 1)
+    savePendingDb(pending)
+    return { ok: false, error: 'expired_code' }
+  }
+
+  const name = entry.gamertag
+  const uuid = entry.uuid
+
+  for (const other of Object.values(db.accounts)) {
+    if (other.id === acc.id) continue
+    if (other.minecraft?.uuid && uuid && other.minecraft.uuid === String(uuid)) {
+      return { ok: false, error: 'already_linked_other' }
+    }
+    if (other.minecraft?.name &&
+        other.minecraft.name.toLowerCase() === name.toLowerCase()) {
+      return { ok: false, error: 'already_linked_other' }
+    }
+  }
+
+  acc.minecraft = {
+    uuid: uuid ? String(uuid) : null,
+    name: String(name),
+    linkedAt: Date.now()
+  }
+  acc.whitelisted = true
+  acc.linkArmed = null
+  db.accounts[accountId] = acc
+  saveDb(db)
+
+  pending.entries.splice(idx, 1)
+  savePendingDb(pending)
+
+  return { ok: true, account: publicAccount(acc) }
+}
+
 function consumeLinkCode (code, minecraftProfile) {
   const normalized = String(code || '').trim().toUpperCase()
   if (!normalized) return { ok: false, error: 'missing_code' }
@@ -380,6 +486,8 @@ module.exports = {
   setServerMode,
   clearServerMode,
   armMinecraftLink,
+  createJoinLinkCode,
+  redeemJoinCode,
   findArmedLinkForGamertag,
   consumeLinkCode,
   findAccountByMinecraft,

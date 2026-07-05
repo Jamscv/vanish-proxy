@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=7">
+  <link rel="stylesheet" href="/assets/style.css?v=8">
 </head>
 <body>
   <div class="bg bg-aurora"></div>
@@ -52,35 +52,23 @@
           <div>
             <div class="icon-box" style="margin-bottom:1rem;width:44px;height:44px;" id="panel-mc-icon"></div>
             <h2>Link your gamertag</h2>
-            <p class="text-sm text-muted">Enter the exact name above your character in Bedrock. We'll match it to your account when you join in-game.</p>
+            <p class="text-sm text-muted">Join the server in-game first — you'll be disconnected with a code. Enter that code here to link your account.</p>
           </div>
           <span class="status-pill pending">Step 2</span>
         </div>
-        <div class="field" style="max-width:360px;">
-          <label class="label" for="gamertag">Bedrock gamertag</label>
-          <input class="input" id="gamertag" type="text" placeholder="Your in-game name" autocomplete="off" spellcheck="false">
+        <ul class="instruction-list" style="margin-bottom:1.5rem;">
+          <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">play.paradoxnetwork.online:19132</strong> in Bedrock 1.26.30</span></li>
+          <li><span class="instruction-num">2</span><span>Read the <strong>link code</strong> in the disconnect message</span></li>
+          <li><span class="instruction-num">3</span><span>Enter the code below, then reconnect to unlock modules</span></li>
+        </ul>
+        <div class="field" style="max-width:280px;">
+          <label class="label" for="link-code-input">Link code</label>
+          <input class="input" id="link-code-input" type="text" placeholder="ABC123" autocomplete="off" spellcheck="false" maxlength="6" style="text-transform:uppercase;letter-spacing:0.15em;font-family:var(--font-mono);">
         </div>
-        <p class="form-error" id="arm-error"></p>
-        <button class="btn btn-primary btn-ripple" id="btn-arm" type="button">
-          <span class="icon" id="ico-arm"></span> Generate link code
+        <p class="form-error" id="redeem-error"></p>
+        <button class="btn btn-primary btn-ripple" id="btn-redeem" type="button">
+          <span class="icon" id="ico-redeem"></span> Link account
         </button>
-        <div id="armed-box" class="hidden">
-          <div class="divider"></div>
-          <p class="label text-center">Your link code</p>
-          <div class="code-box" id="link-code">------</div>
-          <div class="cmd-box" id="link-cmd">/?link ------</div>
-          <ul class="instruction-list">
-            <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">play.paradoxnetwork.online:19132</strong> — you land in the link lobby (no modules)</span></li>
-            <li><span class="instruction-num">2</span><span>A title on screen tells you to run the command above in chat</span></li>
-            <li><span class="instruction-num">3</span><span>After linking, reconnect to unlock modules and Lifeboat</span></li>
-          </ul>
-          <div class="text-center">
-            <button class="btn btn-outline btn-sm btn-ripple" id="btn-copy" type="button">
-              <span class="icon" id="ico-copy"></span> Copy command
-            </button>
-          </div>
-          <div class="polling-hint"><div class="spinner"></div><span>Waiting for you in-game…</span></div>
-        </div>
       </section>
 
       <section id="panel-ms" class="card panel-card hidden reveal">
@@ -133,18 +121,17 @@
       </section>
     </main>
   </div>
-  <script src="/assets/icons.js?v=7"></script>
-  <script src="/assets/motion.js?v=7"></script>
-  <script src="/assets/site.js?v=7"></script>
-  <script src="/assets/dashboard.js?v=7"></script>
+  <script src="/assets/icons.js?v=8"></script>
+  <script src="/assets/motion.js?v=8"></script>
+  <script src="/assets/site.js?v=8"></script>
+  <script src="/assets/dashboard.js?v=8"></script>
   <script>
     Site.initPage('dashboard')
     document.getElementById('ico-server').innerHTML = Icons.svg('server')
     document.getElementById('ico-logout').innerHTML = Icons.svg('logout')
     document.getElementById('panel-mc-icon').innerHTML = Icons.svg('link')
     document.getElementById('panel-ms-icon').innerHTML = Icons.svg('user')
-    document.getElementById('ico-arm').innerHTML = Icons.svg('bolt')
-    document.getElementById('ico-copy').innerHTML = Icons.svg('copy')
+    document.getElementById('ico-redeem').innerHTML = Icons.svg('link')
     document.getElementById('ico-connect').innerHTML = Icons.svg('play')
   </script>
 </body>

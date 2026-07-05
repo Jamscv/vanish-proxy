@@ -1,6 +1,5 @@
 let msPoll = null
 let msAuthId = null
-let statusPoll = null
 
 function setSteps (step) {
   const map = { select_server: 0, link_minecraft: 1, link_microsoft: 2, complete: 3 }
@@ -27,60 +26,34 @@ function showError (msg) {
   showPanel('panel-error')
 }
 
-function startStatusPoll () {
-  stopStatusPoll()
-  statusPoll = setInterval(async () => {
-    try {
-      const { data } = await Site.api('/api/me')
-      if (!data?.authenticated) return
-      if (Site.resolveStep(data) !== 'link_minecraft') {
-        stopStatusPoll()
-        renderDashboard(data)
-        Site.refreshNavAuth()
-      }
-    } catch (e) {}
-  }, 2500)
-}
-
-function stopStatusPoll () {
-  if (statusPoll) {
-    clearInterval(statusPoll)
-    statusPoll = null
-  }
-}
-
-async function armLink () {
-  const tag = document.getElementById('gamertag')?.value?.trim()
-  const err = document.getElementById('arm-error')
+async function redeemLink () {
+  const code = document.getElementById('link-code-input')?.value?.trim().toUpperCase()
+  const err = document.getElementById('redeem-error')
   if (err) err.textContent = ''
-  if (!tag) {
-    if (err) err.textContent = 'Enter your Minecraft gamertag.'
+  if (!code || code.length < 4) {
+    if (err) err.textContent = 'Enter the link code from the disconnect message.'
     return
   }
 
-  const btn = document.getElementById('btn-arm')
+  const btn = document.getElementById('btn-redeem')
   if (!btn) return
   btn.disabled = true
   const prev = btn.textContent
-  btn.textContent = 'Arming…'
+  btn.textContent = 'Linking…'
 
   try {
-    const { res, data } = await Site.api('/api/minecraft/arm', {
+    const { res, data } = await Site.api('/api/minecraft/redeem', {
       method: 'POST',
-      body: JSON.stringify({ gamertag: tag })
+      body: JSON.stringify({ code })
     })
     if (!res.ok) {
-      const msg = data?.message || `Could not arm link (${res.status}).`
+      const msg = data?.message || `Could not link (${res.status}).`
       if (err) err.textContent = msg
       Site.toast(msg)
       return
     }
-    document.getElementById('link-code').textContent = data.code
-    document.getElementById('link-cmd').textContent = data.command
-    document.getElementById('link-server').textContent = `${data.server.host}:${data.server.port}`
-    document.getElementById('armed-box').classList.remove('hidden')
-    startStatusPoll()
-    Site.toast('Join the server — you will be disconnected with your code.')
+    Site.toast('Gamertag linked! Continue with Microsoft sign-in.')
+    await loadDashboard()
   } catch (e) {
     if (err) err.textContent = 'Connection error.'
     Site.toast('Connection error — try signing in again.')
@@ -168,24 +141,14 @@ function renderDashboard (user) {
 
   if (step === 'link_minecraft') {
     showPanel('panel-mc')
-    if (user.linkArmed) {
-      const gt = document.getElementById('gamertag')
-      if (gt) gt.value = user.linkArmed.gamertag
-      document.getElementById('link-code').textContent = user.linkArmed.code
-      document.getElementById('link-cmd').textContent = `/?link ${user.linkArmed.code}`
-      document.getElementById('link-server').textContent =
-        `${user.server?.host || 'play.paradoxnetwork.online'}:${user.server?.port || 19132}`
-      document.getElementById('armed-box')?.classList.remove('hidden')
-      startStatusPoll()
-    } else {
-      stopStatusPoll()
-      document.getElementById('armed-box')?.classList.add('hidden')
+    const serverLine = document.getElementById('link-server')
+    if (serverLine) {
+      serverLine.textContent = `${user.server?.host || 'play.paradoxnetwork.online'}:${user.server?.port || 19132}`
     }
     return
   }
 
   if (step === 'link_microsoft') {
-    stopStatusPoll()
     Site.showConnectNav(true)
     showPanel('panel-ms')
     const mc = document.getElementById('mc-name')
@@ -196,7 +159,6 @@ function renderDashboard (user) {
   }
 
   if (step === 'complete') {
-    stopStatusPoll()
     Site.showConnectNav(true)
     showPanel('panel-done')
     document.getElementById('done-mc').textContent = user.minecraft?.name || '—'
@@ -232,29 +194,25 @@ async function changeServer () {
 }
 
 function bindDashboard () {
-  document.getElementById('btn-arm')?.addEventListener('click', (e) => { e.preventDefault(); armLink() })
-  document.getElementById('btn-copy')?.addEventListener('click', (e) => {
-    e.preventDefault()
-    const cmd = document.getElementById('link-cmd')?.textContent
-    if (cmd) Site.copyText(cmd)
-  })
+  document.getElementById('btn-redeem')?.addEventListener('click', (e) => { e.preventDefault(); redeemLink() })
   document.getElementById('btn-ms')?.addEventListener('click', (e) => { e.preventDefault(); startMicrosoft() })
   document.getElementById('btn-logout')?.addEventListener('click', async (e) => {
     e.preventDefault()
-    stopStatusPoll()
     if (msPoll) clearInterval(msPoll)
     await Site.api('/api/auth/logout', { method: 'POST' })
     location.href = '/'
   })
   document.getElementById('btn-change-server')?.addEventListener('click', (e) => { e.preventDefault(); changeServer() })
   document.getElementById('btn-retry')?.addEventListener('click', (e) => { e.preventDefault(); loadDashboard() })
-  document.getElementById('gamertag')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); armLink() }
+  document.getElementById('link-code-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); redeemLink() }
+  })
+  document.getElementById('link-code-input')?.addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
   })
 }
 
 window.addEventListener('beforeunload', () => {
-  stopStatusPoll()
   if (msPoll) clearInterval(msPoll)
 })
 
