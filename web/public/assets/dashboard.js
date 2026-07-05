@@ -172,10 +172,23 @@ function renderDashboard (user) {
 
 async function loadDashboard () {
   try {
-    const boot = Site.peekBoot() || await Site.requireAuth()
-    if (!boot) return
-    renderDashboard(boot)
-    Site.showConnectNav(Site.isLinked(boot))
+    // Paint immediately from server-injected boot (first load only).
+    const cached = Site.peekBoot()
+    if (cached) renderDashboard(cached)
+
+    const { res, data } = await Site.api('/api/me')
+    if (!data?.authenticated) {
+      if (res.status === 401) {
+        location.href = `/login?next=${encodeURIComponent(location.pathname)}`
+      }
+      return
+    }
+
+    // __PX_BOOT__ is frozen at page load — always refresh after redeem / MS link.
+    delete window.__PX_BOOT__
+    window.__PX_BOOT__ = data
+    renderDashboard(data)
+    Site.showConnectNav(Site.isLinked(data))
     Site.refreshNavAuth()
   } catch (e) {
     showError('Dashboard failed to load.')
