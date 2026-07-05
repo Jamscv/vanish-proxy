@@ -83,6 +83,27 @@ function usageAllBlocks (paramName = 'block') {
   }
 }
 
+const ORE_ESP_TYPE_IDS = [
+  'coal', 'iron', 'gold', 'diamond', 'emerald', 'lapis', 'redstone', 'copper', 'debris', 'quartz'
+]
+
+function usageOreEsp () {
+  return {
+    action: {
+      type: 'enum',
+      enumName: 'OreESPAction',
+      values: ['on', 'off', 'filter', 'block', 'range', 'list', 'status', 'clear', ...ORE_ESP_TYPE_IDS],
+      optional: true
+    },
+    sub: {
+      type: 'enum',
+      enumName: 'ParadoxToggle',
+      values: TOGGLE,
+      optional: true
+    }
+  }
+}
+
 function usageStorageEsp () {
   return {
     action: {
@@ -171,6 +192,7 @@ module.exports = {
   usageToggle,
   usageOreBlock,
   usageAllBlocks,
+  usageOreEsp,
   usageStorageEsp,
   usageConfig,
   usageTracers,

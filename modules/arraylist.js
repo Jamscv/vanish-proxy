@@ -20,6 +20,7 @@ const MODULE_FLAGS = [
   ['_stashEnabled',     'StashFinder'],
   ['_enemyTpPhase',     'EnemyTp'],
   ['_seEnabled',        'StorageESP'],
+  ['_oeEnabled',        'OreESP'],
   ['_fbEnabled',        'FullBright'],
   ['_modAlertsEnabled', 'ModAlerts'],
   ['_tracersEnabled',   'Tracers'],

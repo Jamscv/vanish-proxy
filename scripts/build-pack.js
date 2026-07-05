@@ -76,7 +76,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v39-glyph-outline'
+const PACK_SCHEMA = 'lifeboat-boost-v40-no-popups'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID
@@ -194,88 +194,6 @@ const hudScreen = {
     controls: []
   },
 
-  // Bottom-right Paradox status popup (mod-status feeds #tip_text via tip packets).
-  paradox_status_panel: {
-    type: 'panel',
-    anchor_from: 'bottom_right',
-    anchor_to: 'bottom_right',
-    offset: [-6, -6],
-    size: [188, 52],
-    layer: 110,
-    bindings: [
-      { binding_name: '#tip_text', binding_type: 'global' },
-      {
-        binding_type: 'view',
-        source_property_name: "(not ((#tip_text - 'PARADOX') = #tip_text))",
-        target_property_name: '#visible'
-      }
-    ],
-    controls: [
-      {
-        paradox_status_bg: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [0.04, 0.03, 0.07, 1.0],
-          alpha: 0.72,
-          size: ['100%', '100%'],
-          anchor_from: 'center',
-          anchor_to: 'center',
-          layer: 1
-        }
-      },
-      {
-        paradox_status_accent: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [...primaryRgb, 1.0],
-          size: ['4px', '100%'],
-          anchor_from: 'left_middle',
-          anchor_to: 'left_middle',
-          layer: 2
-        }
-      },
-      {
-        paradox_status_header_bar: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [...primaryRgb, 0.35],
-          size: ['100%', '1px'],
-          anchor_from: 'top_middle',
-          anchor_to: 'top_middle',
-          offset: [0, 18],
-          layer: 2
-        }
-      },
-      {
-        paradox_status_glow: {
-          type: 'image',
-          texture: 'textures/ui/White',
-          color: [...secondaryRgb, 0.18],
-          size: ['100%', '3px'],
-          anchor_from: 'top_middle',
-          anchor_to: 'top_middle',
-          layer: 2
-        }
-      },
-      {
-        paradox_status_text: {
-          type: 'label',
-          text: '#tip_text',
-          anchor_from: 'top_left',
-          anchor_to: 'top_left',
-          offset: [10, 5],
-          color: [1.0, 1.0, 1.0, 1.0],
-          font_scale_factor: 1.2,
-          shadow: false,
-          layer: 3,
-          bindings: [
-            { binding_name: '#tip_text', binding_type: 'global' }
-          ]
-        }
-      }
-    ]
-  },
-
   root_panel: {
     modifications: [
       {
@@ -283,8 +201,7 @@ const hudScreen = {
         operation: 'insert_front',
         value: [
           { 'paradox_watermark@hud.paradox_watermark': {} },
-          { 'paradox_arraylist@hud.paradox_arraylist': {} },
-          { 'paradox_status_panel@hud.paradox_status_panel': {} }
+          { 'paradox_arraylist@hud.paradox_arraylist': {} }
         ]
       }
     ]
@@ -315,7 +232,7 @@ if (fs.existsSync(globalVarsPath)) {
 const espGlyphPath = path.join(PACK_DIR, 'font', 'glyph_F8.png')
 if (fs.existsSync(espGlyphPath)) {
   entries.push({ name: 'font/glyph_F8.png', data: fs.readFileSync(espGlyphPath) })
-  console.log('  ✓ bundled font/glyph_F8.png (StorageESP glyphs)')
+  console.log('  ✓ bundled font/glyph_F8.png (StorageESP + OreESP glyphs)')
 } else {
   console.warn('  ! glyph_F8.png missing — run node scripts/gen-esp-glyph.js')
 }

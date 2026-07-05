@@ -51,15 +51,13 @@ function schedulePulseExpiry (player) {
 }
 
 function triggerStatusPulse (player, line, durationMs = PULSE_MS) {
-  if (!player || !line) return
-  player._msPulseUntil = Date.now() + durationMs
-  player._msPulseLine = line
-  const text = formatTipText(line)
-  player._msLastText = text
-  player._msActive = true
-  sendHudTip(player, text)
-  schedulePulseExpiry(player)
-  try { player.emit('meteor_hud_pulse') } catch (e) {}
+  // HUD tip popups disabled — chat/module feedback only.
+  if (!player) return
+  if (player._msClearTimer) clearTimeout(player._msClearTimer)
+  player._msPulseUntil = 0
+  player._msPulseLine = null
+  player._msActive = false
+  player._msLastText = null
 }
 
 function pulseLineForModule (player, module, extra) {

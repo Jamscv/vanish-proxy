@@ -1,5 +1,7 @@
 'use strict'
 
+const { lookAtBlock, pickBlockFace, applyMiningLook } = require('../core/mining-aim')
+
 const ACTION_MAP = {
   start_break: 1,
   stop_break: 2,
@@ -35,10 +37,7 @@ function breakBlock(player, authParams, target, face = 1, state, breakDuration =
   }
 
   if (authParams.position) {
-    const look = lookAt(authParams.position, pos)
-    authParams.pitch = look.pitch
-    authParams.yaw = look.yaw
-    authParams.head_yaw = look.yaw
+    applyMiningLook(authParams, authParams.position, pos)
   }
 
   if (authParams.input_data && typeof authParams.input_data === 'object') {
@@ -70,17 +69,4 @@ function sendPlayerAction(player, actionName, position, face = 1) {
   } catch (e) {}
 }
 
-function lookAt(playerPos, blockPos) {
-  const eyeY = playerPos.y + 1.62
-  const dx = (blockPos.x + 0.5) - playerPos.x
-  const dy = (blockPos.y + 0.5) - eyeY
-  const dz = (blockPos.z + 0.5) - playerPos.z
-  const horiz = Math.sqrt(dx * dx + dz * dz)
-  
-  return {
-    yaw: (Math.atan2(-dx, dz) * 180) / Math.PI,
-    pitch: (Math.atan2(-dy, horiz) * 180) / Math.PI
-  }
-}
-
-module.exports = { breakBlock }
+module.exports = { breakBlock, lookAtBlock, pickBlockFace, applyMiningLook }

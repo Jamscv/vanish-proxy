@@ -11,6 +11,7 @@ const { syncPlayerRids } = require('../core/player-rid')
 const { ensureTracker, registerOreConsumer } = require('./ore-tracker')
 const { instantFlight } = require('../core/instant-tp')
 const { prepareInstantTp, scheduleReleaseInstantTp } = require('../core/tp-prep')
+const { applyMiningLook, pickBlockFace, queuePickaxeSwing } = require('../core/mining-aim')
 
 let RUNTIME_ID_TO_NAME = null
 try {
@@ -87,16 +88,6 @@ function blockIdAt (x, y, z, player) {
   return null
 }
 
-function lookAt (from, to) {
-  const dx = to.x - from.x
-  const dy = to.y - (from.y + 1.62)
-  const dz = to.z - from.z
-  const r = Math.sqrt(dx * dx + dz * dz)
-  const yaw = Math.atan2(-dx, -dz) * (180 / Math.PI)
-  const pitch = -Math.atan2(dy, r) * (180 / Math.PI)
-  return { pitch, yaw }
-}
-
 /** Head clear relative to anchor ore: y+2 first, then y+1, before vein mining. */
 function buildHeadClearQueue (ore) {
   if (!ore) return []
@@ -142,12 +133,8 @@ function tryClearHeadBlocks (player, authParams, des) {
       continue
     }
 
-    const angles = lookAt(player._amPos, { x: slot.x + 0.5, y: slot.y + 0.5, z: slot.z + 0.5 })
-    authParams.pitch = angles.pitch
-    authParams.yaw = angles.yaw
-    authParams.head_yaw = angles.yaw
-
-    const done = breakBlock(player, authParams, slot, 1, player._amBodyMiningState, HEAD_BREAK_MS, des)
+    const face = pickBlockFace(player._amPos, slot)
+    const done = breakBlock(player, authParams, slot, face, player._amBodyMiningState, HEAD_BREAK_MS, des)
     if (done) {
       player._amKnownAir.add(k)
       player._amOreMap.delete(k)
@@ -446,12 +433,8 @@ module.exports = {
           return
         }
 
-        const angles = lookAt(player._amPos, { x: block.x + 0.5, y: block.y + 0.5, z: block.z + 0.5 })
-        data.params.pitch = angles.pitch
-        data.params.yaw = angles.yaw
-        data.params.head_yaw = angles.yaw
-
-        const done = breakBlock(player, data.params, block, 1, player._miningState, BREAK_DURATION_MS, des)
+        const face = pickBlockFace(player._amPos, block)
+        const done = breakBlock(player, data.params, block, face, player._miningState, BREAK_DURATION_MS, des)
         if (done) {
           const key = `${block.x},${block.y},${block.z}`
           player._amOreMap.delete(key)
@@ -815,9 +798,10 @@ function stepFlight (player, authParams) {
   syncAmFlags(player)
 }
 
-function snapMinePosition (player, authParams, blockPos) {
+function snapMinePosition (player, authParams, block) {
   const rid = player._runtimeId || player._amRid
   if (!rid || !authParams?.position) return
+  if (block) applyMiningLook(authParams, authParams.position, block)
   try {
     player.queue('move_player', {
       runtime_id: Number(rid),
@@ -836,16 +820,6 @@ function snapMinePosition (player, authParams, blockPos) {
       tick: 0n
     })
   } catch (e) {}
-  if (blockPos) {
-    const angles = lookAt(authParams.position, {
-      x: blockPos.x + 0.5,
-      y: blockPos.y + 0.5,
-      z: blockPos.z + 0.5
-    })
-    authParams.pitch = angles.pitch
-    authParams.yaw = angles.yaw
-    authParams.head_yaw = angles.yaw
-  }
 }
 
 function ensureMiningHeld (player, authParams, des) {
@@ -866,10 +840,13 @@ function breakBlock (player, authParams, target, face, state, breakDuration, des
   const pos = { x: Math.floor(target.x), y: Math.floor(target.y), z: Math.floor(target.z) }
   let currentActions = []
 
+  applyMiningLook(authParams, authParams.position, target)
+
   if (!state.startedAt) {
     state.startedAt = now
     state.stoppedSent = false
-    snapMinePosition(player, authParams, pos)
+    snapMinePosition(player, authParams, target)
+    queuePickaxeSwing(player)
     currentActions = [
       { action: 'start_break', position: pos, face },
       { action: 'crack_break', position: pos, face }
