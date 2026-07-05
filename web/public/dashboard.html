@@ -7,20 +7,23 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=5">
 </head>
 <body>
   <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <header class="page-head">
+      <header class="page-head fade-in">
         <div class="page-head-row">
           <div>
-            <p class="label">Dashboard</p>
-            <h1>Hello, <span id="user-name" class="accent">…</span></h1>
-            <p class="text-sm text-muted" style="margin-top:0.4rem;">Mode: <strong id="server-name" style="color:var(--text);">…</strong> — complete each step below to unlock the proxy whitelist and Lifeboat transfer.</p>
+            <div class="badge-row" style="margin-bottom:0.75rem;">
+              <span class="badge badge-violet">Dashboard</span>
+            </div>
+            <h1>Hello, <span id="user-name" class="text-gradient">…</span></h1>
+            <p class="text-sm text-muted" style="margin-top:0.5rem;">Mode: <strong id="server-name" style="color:var(--text);">…</strong> — complete each step below to unlock the proxy whitelist and Lifeboat transfer.</p>
           </div>
           <div class="gap-1">
             <button class="btn btn-ghost btn-sm" id="btn-change-server" type="button">Change server</button>
@@ -29,19 +32,20 @@
         </div>
       </header>
 
-      <div class="stepper">
+      <div class="stepper fade-in fade-in-delay-1">
         <div class="step-item"><div class="step-dot">1</div><div class="step-label">Server</div></div>
         <div class="step-item"><div class="step-dot">2</div><div class="step-label">Minecraft</div></div>
         <div class="step-item"><div class="step-dot">3</div><div class="step-label">Microsoft</div></div>
         <div class="step-item"><div class="step-dot">✓</div><div class="step-label">Ready</div></div>
       </div>
 
-      <div id="dash-loading" class="card text-center" style="padding:2.5rem;">
+      <div id="dash-loading" class="card text-center fade-in" style="padding:3rem;">
         <div class="spinner"></div>
-        <p class="text-sm text-muted" style="margin-top:0.75rem;">Loading dashboard…</p>
+        <p class="text-sm text-muted" style="margin-top:0.85rem;">Loading dashboard…</p>
       </div>
 
-      <section id="panel-mc" class="card hidden">
+      <section id="panel-mc" class="card panel-mc-card hidden fade-in">
+        <div class="panel-accent"></div>
         <div class="panel-head">
           <div>
             <h2>Bind Bedrock gamertag</h2>
@@ -49,7 +53,7 @@
           </div>
           <span class="status-pill pending">Step 2</span>
         </div>
-        <div class="field" style="max-width:320px;">
+        <div class="field" style="max-width:340px;">
           <label class="label" for="gamertag">Gamertag</label>
           <input class="input" id="gamertag" type="text" placeholder="Your in-game name" autocomplete="off" spellcheck="false">
         </div>
@@ -70,7 +74,8 @@
         </div>
       </section>
 
-      <section id="panel-ms" class="card hidden">
+      <section id="panel-ms" class="card panel-ms-card hidden fade-in">
+        <div class="panel-accent"></div>
         <div class="panel-head">
           <div>
             <h2>Microsoft device auth</h2>
@@ -87,14 +92,14 @@
           <div id="ms-loading"><div class="spinner"></div><p class="text-center text-sm text-muted">Generating code…</p></div>
           <div id="ms-code-panel" class="hidden text-center">
             <p class="label">Enter at microsoft.com/link</p>
-            <div class="code-box" id="ms-user-code" style="font-size:1.4rem;letter-spacing:0.12em;">------</div>
+            <div class="code-box" id="ms-user-code" style="font-size:1.35rem;letter-spacing:0.12em;">------</div>
             <a class="btn btn-ms" id="ms-open-link" href="https://microsoft.com/link" target="_blank" rel="noopener">Open microsoft.com/link</a>
           </div>
           <p class="form-error text-center hidden" id="ms-error"></p>
         </div>
       </section>
 
-      <section id="panel-error" class="card hidden text-center">
+      <section id="panel-error" class="card hidden text-center fade-in">
         <h2>Something went wrong</h2>
         <p class="text-sm text-muted mb-2" id="panel-error-msg">Could not load dashboard.</p>
         <div class="gap-1" style="justify-content:center;">
@@ -103,20 +108,21 @@
         </div>
       </section>
 
-      <section id="panel-done" class="card hidden text-center">
-        <img src="/assets/paradox.png" alt="" width="64" height="64" style="margin-bottom:1rem;">
-        <h2>Whitelist active</h2>
+      <section id="panel-done" class="card panel-done-card hidden text-center fade-in">
+        <div class="panel-accent"></div>
+        <img class="done-icon" src="/assets/paradox.png" alt="">
+        <h2>Whitelist <span class="text-gradient">active</span></h2>
         <p class="text-sm text-muted mb-2">Paradox account, Bedrock gamertag, and Microsoft sign-in all match. Join <span class="mono">play.paradoxnetwork.online:19132</span>, accept the resource pack, and you'll land on Lifeboat with the full module suite. On Lifeboat run <span class="cmd-chip">/?disabler on</span> first, then <span class="cmd-chip">/?help</span> for commands.</p>
         <div class="complete-grid">
-          <div class="card" style="padding:1rem;"><p class="label">Minecraft</p><p id="done-mc" style="font-weight:600;">—</p></div>
-          <div class="card" style="padding:1rem;"><p class="label">Microsoft</p><p id="done-ms" style="font-weight:600;">—</p></div>
+          <div class="card" style="padding:1.1rem;"><p class="label">Minecraft</p><p id="done-mc" style="font-weight:600;">—</p></div>
+          <div class="card" style="padding:1.1rem;"><p class="label">Microsoft</p><p id="done-ms" style="font-weight:600;">—</p></div>
         </div>
         <a class="btn btn-primary btn-lg" href="/connect">How to connect</a>
       </section>
     </main>
   </div>
-  <script src="/assets/site.js?v=4"></script>
-  <script src="/assets/dashboard.js?v=4"></script>
+  <script src="/assets/site.js?v=5"></script>
+  <script src="/assets/dashboard.js?v=5"></script>
   <script>Site.initPage('dashboard')</script>
 </body>
 </html>

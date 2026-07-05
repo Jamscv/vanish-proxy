@@ -27,8 +27,13 @@ function renderNav (activeId, mountId = 'nav-root') {
   el.innerHTML = `
     <header class="nav">
       <a class="brand" href="/">
-        <img src="/assets/paradox.png" alt="" width="36" height="36">
-        <span>Paradox Network</span>
+        <span class="brand-mark">
+          <img src="/assets/paradox.png" alt="" width="40" height="40">
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Paradox</span>
+          <span class="brand-tag">Network</span>
+        </span>
       </a>
       <nav class="nav-links">
         ${links}

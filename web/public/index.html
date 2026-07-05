@@ -7,41 +7,67 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=5">
 </head>
 <body>
   <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
+  <div class="bg bg-noise"></div>
+  <div class="bg bg-orb bg-orb-1"></div>
+  <div class="bg bg-orb bg-orb-2"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <section class="hero">
+      <section class="hero fade-in">
         <div>
-          <p class="label">Lifeboat · Bedrock 1.26.30</p>
-          <h1>Bedrock proxy with <span class="accent">pack injection</span></h1>
+          <div class="badge-row">
+            <span class="badge badge-live">Lifeboat live</span>
+            <span class="badge badge-violet">Bedrock 1.26.30</span>
+            <span class="badge">20+ modules</span>
+          </div>
+          <h1>Bedrock proxy with <span class="text-gradient">pack injection</span></h1>
           <p class="lead">Paradox routes your client through <span class="mono">play.paradoxnetwork.online:19132</span> before Lifeboat — pushing a custom resource pack for OreESP, StorageESP, and HUD overlays, then handing you off once your web account, Bedrock gamertag, and Microsoft sign-in all match. Create a Paradox account here, pick Lifeboat, arm your gamertag on the dashboard, join the void lobby, disconnect with your code, and run <span class="cmd-chip">/?link &lt;code&gt;</span> in chat. After Microsoft auth, modules unlock on the real server. Every cheat command uses the <span class="cmd-chip">/?</span> prefix — start with <span class="cmd-chip">/?disabler on</span> on Lifeboat.</p>
           <div class="gap-1 mt-2">
             <a class="btn btn-primary btn-lg" href="/register">Get started</a>
             <a class="btn btn-secondary btn-lg" href="/features">Module list</a>
           </div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <span class="hero-stat-val">1.26.30</span>
+              <span class="hero-stat-label">Protocol</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-val">Lifeboat</span>
+              <span class="hero-stat-label">Server mode</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-val">/?</span>
+              <span class="hero-stat-label">Command prefix</span>
+            </div>
+          </div>
         </div>
         <div class="hero-visual">
-          <img class="hero-logo" src="/assets/paradox.png" alt="Paradox Network">
+          <div class="hero-orb-wrap">
+            <div class="hero-orb-glow"></div>
+            <div class="hero-orb-ring"></div>
+            <img class="hero-logo" src="/assets/paradox.png" alt="Paradox Network">
+          </div>
         </div>
       </section>
 
       <section class="steps-row">
-        <div class="step-card">
+        <div class="step-card fade-in fade-in-delay-1">
           <span class="step-card-num">1</span>
           <h3>Paradox account</h3>
           <p class="text-sm text-muted">Register with username, email, and password. This is your Paradox identity — not your Xbox gamertag and not your Microsoft login. It gates dashboard access and ties your in-game session to the proxy whitelist.</p>
         </div>
-        <div class="step-card">
+        <div class="step-card fade-in fade-in-delay-2">
           <span class="step-card-num">2</span>
           <h3>Lifeboat mode</h3>
           <p class="text-sm text-muted">Choose Lifeboat before the dashboard opens. Paradox is built for multiple destinations; Lifeboat is live now with pack injection, disabler support, and the full module loader. Your selection locks module defaults for that server.</p>
         </div>
-        <div class="step-card">
+        <div class="step-card fade-in fade-in-delay-3">
           <span class="step-card-num">3</span>
           <h3>Void lobby → Lifeboat</h3>
           <p class="text-sm text-muted">Enter your exact Bedrock gamertag and arm a link session. Join the proxy — you'll land in a void lobby and disconnect with a one-time code. Reconnect, type <span class="cmd-chip">/?link ABCDEF</span>, complete Microsoft device auth, then join again for pack download and Lifeboat transfer.</p>
@@ -50,9 +76,13 @@
     </main>
     <footer class="container footer">
       <span>© 2026 Paradox Network</span>
+      <div class="footer-links">
+        <a href="/features">Modules</a>
+        <a href="/register">Sign up</a>
+      </div>
     </footer>
   </div>
-  <script src="/assets/site.js?v=4"></script>
+  <script src="/assets/site.js?v=5"></script>
   <script>Site.initPage('home')</script>
 </body>
 </html>

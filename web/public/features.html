@@ -5,57 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Features — Paradox Network</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=5">
 </head>
 <body>
   <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
+  <div class="bg bg-noise"></div>
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <header class="page-head">
-        <p class="label">Lifeboat · 1.26.30</p>
-        <h1>Module suite</h1>
+      <header class="page-head fade-in">
+        <div class="badge-row">
+          <span class="badge badge-live">Lifeboat</span>
+          <span class="badge badge-violet">1.26.30</span>
+        </div>
+        <h1>Module <span class="text-gradient">suite</span></h1>
         <p class="lead">Modules load only after your Paradox account, Bedrock gamertag, and Microsoft sign-in are verified. The proxy injects a resource pack for ESP glyphs and HUD elements. All commands use <span class="cmd-chip">/?</span> — on Lifeboat run <span class="cmd-chip">/?disabler on</span> before flight or movement cheats so anti-cheat packets stay suppressed.</p>
       </header>
       <div class="grid-2">
-        <div class="card">
+        <div class="card feature-card cat-mining fade-in fade-in-delay-1">
+          <div class="feature-icon">⛏</div>
           <p class="label">Mining</p>
           <h3>AutoMine · OreESP · StorageESP</h3>
           <p class="text-sm text-muted">AutoMine vein-mines ores with instant-TP between blocks, lava avoidance, and pickaxe swing spoofing. OreESP highlights coal through ancient debris via the injected pack. StorageESP draws chests, barrels, and shulkers through walls.</p>
         </div>
-        <div class="card">
+        <div class="card feature-card cat-combat fade-in fade-in-delay-1">
+          <div class="feature-icon">⚔</div>
           <p class="label">Combat</p>
           <h3>KillAura · Aimbot · Tracers · InfiniteReach</h3>
           <p class="text-sm text-muted">KillAura and Aimbot lock onto nearby players with configurable range and priority. Tracers render entity lines from your crosshair. InfiniteReach extends interaction distance for Lifeboat PvP and chest raids.</p>
         </div>
-        <div class="card">
+        <div class="card feature-card cat-movement fade-in fade-in-delay-2">
+          <div class="feature-icon">✦</div>
           <p class="label">Movement</p>
           <h3>Fly · CreativeFly · BlockTP · NoFall · Noclip</h3>
           <p class="text-sm text-muted">Fly and CreativeFly toggle flight with ability spoofing. BlockTP teleports to targeted blocks. NoFall cancels fall damage. Noclip phases through walls — pair with <span class="cmd-chip">/?disabler on</span> on Lifeboat or movement gets flagged.</p>
         </div>
-        <div class="card">
+        <div class="card feature-card cat-utility fade-in fade-in-delay-2">
+          <div class="feature-icon">◈</div>
           <p class="label">Utility</p>
           <h3>AutoChest · SurfaceTP · PickaxeSpoof · Radar</h3>
           <p class="text-sm text-muted">AutoChest loots containers in range. SurfaceTP snaps you to ground level from underground. PickaxeSpoof fakes tool durability for mining modules. Radar shows a minimap of nearby players and entities.</p>
         </div>
-        <div class="card">
+        <div class="card feature-card cat-hud fade-in fade-in-delay-3">
+          <div class="feature-icon">◎</div>
           <p class="label">HUD</p>
           <h3>Arraylist · Fullbright · JoinMessage</h3>
           <p class="text-sm text-muted">Arraylist renders active modules in the top corner via pack injection. Fullbright removes darkness without night vision potions. JoinMessage customizes your proxy connect banner.</p>
         </div>
-        <div class="card">
+        <div class="card feature-card cat-access fade-in fade-in-delay-3">
+          <div class="feature-icon">⬡</div>
           <p class="label">Access</p>
           <h3>Void lobby · Pack push · Whitelist</h3>
           <p class="text-sm text-muted">Unverified players spawn in a void lobby with only <span class="cmd-chip">/?link</span> and <span class="cmd-chip">/?help</span>. After web gamertag binding and Microsoft auth, the proxy pushes the resource pack, whitelists your session, and transfers you to Lifeboat with every module available.</p>
         </div>
       </div>
       <div class="text-center mt-2">
-        <a class="btn btn-primary" href="/register">Create Paradox account</a>
+        <a class="btn btn-primary btn-lg" href="/register">Create Paradox account</a>
       </div>
     </main>
   </div>
-  <script src="/assets/site.js?v=4"></script>
+  <script src="/assets/site.js?v=5"></script>
   <script>Site.initPage('features')</script>
 </body>
 </html>

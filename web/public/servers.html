@@ -7,8 +7,8 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=5">
 </head>
 <body>
   <div class="bg bg-gradient"></div>
@@ -18,14 +18,17 @@
     <div id="nav-root"></div>
     <main class="container">
       <header class="page-head fade-in">
-        <p class="label">Step 1 · Server mode</p>
-        <h1>Where are you playing?</h1>
+        <div class="badge-row">
+          <span class="badge badge-violet">Step 1</span>
+          <span class="badge">Server mode</span>
+        </div>
+        <h1>Where are you <span class="text-gradient">playing?</span></h1>
         <p class="lead">Pick your destination before the dashboard opens. Each mode configures which upstream server Paradox forwards you to, which disabler profile loads, and which modules are tuned for that environment. Lifeboat is live on Bedrock 1.26.30 — additional servers will appear here as they launch.</p>
       </header>
 
-      <div id="server-grid" style="margin-bottom:2rem;"></div>
+      <div id="server-grid" style="margin-bottom:2.5rem;"></div>
 
-      <div class="text-center fade-in">
+      <div class="text-center fade-in fade-in-delay-2">
         <button class="btn btn-primary btn-lg" id="btn-continue" type="button" disabled>
           Continue to dashboard
         </button>
@@ -33,8 +36,8 @@
       </div>
     </main>
   </div>
-  <script src="/assets/site.js?v=4"></script>
-  <script src="/assets/servers.js?v=4"></script>
+  <script src="/assets/site.js?v=5"></script>
+  <script src="/assets/servers.js?v=5"></script>
   <script>Site.initPage('servers')</script>
 </body>
 </html>

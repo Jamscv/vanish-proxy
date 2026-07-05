@@ -23,13 +23,15 @@ async function boot () {
     const meta = SERVER_META[s.id] || {}
     const card = document.createElement('button')
     card.type = 'button'
-    card.className = `card server-card${s.active ? ' featured' : ' locked'}`
+    card.className = `card card-interactive server-card${s.active ? ' featured' : ' locked'}`
     card.innerHTML = `
-      <span class="server-badge ${s.active ? 'badge-live' : 'badge-soon'}">${s.active ? 'Live' : 'Soon'}</span>
+      <span class="server-badge ${s.active ? 'badge badge-live' : 'badge-soon'}">${s.active ? 'Live' : 'Soon'}</span>
       <div class="server-icon">${meta.icon || '◈'}</div>
-      <h2>${s.name}</h2>
-      <p class="text-sm text-muted">${meta.desc}</p>
-      <p class="mono text-sm" style="color:var(--dim);margin-top:0.5rem;">${s.host}:${s.port}</p>
+      <div class="server-body">
+        <h2>${s.name}</h2>
+        <p class="text-sm text-muted" style="margin-top:0.5rem;">${meta.desc}</p>
+        <p class="mono text-sm" style="color:var(--dim);margin-top:0.75rem;">${s.host}:${s.port}</p>
+      </div>
     `
     if (s.active) {
       card.addEventListener('click', () => {
