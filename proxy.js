@@ -199,6 +199,7 @@ relay.getAdvertisement = function () {
 }
 
 function refreshPlayerAccess (player) {
+  if (!player || typeof player.on !== 'function') return null
   const access = resolvePlayerAccess(player)
   player._paradoxAccount = access.account
   player._paradoxAuthorized = access.authorized
@@ -207,7 +208,7 @@ function refreshPlayerAccess (player) {
 }
 
 function tryBindPlayerModules (player) {
-  refreshPlayerAccess(player)
+  if (!refreshPlayerAccess(player)) return
   ensurePlayerModules(player, relay, config, packLogger)
 }
 
@@ -226,9 +227,9 @@ relay.on('connect', (player) => {
     accountLinkMod.onPlayer(player)
   }
 
-  // Profile/gamertag is not ready on raw connect — bind modules after login/join.
-  player.once('login', tryBindPlayerModules)
-  player.once('join', tryBindPlayerModules)
+  // login/join emit with non-player args — always close over the RelayPlayer.
+  player.once('login', () => tryBindPlayerModules(player))
+  player.once('join', () => tryBindPlayerModules(player))
 
   // Keep MOTD / player count fresh in server list pings
   try { relay.raknet?.updateAdvertisement?.() } catch (_) {}
