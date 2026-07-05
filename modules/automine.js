@@ -88,28 +88,33 @@ function blockIdAt (x, y, z, player) {
   return null
 }
 
-/** Head clear relative to anchor ore: y+2 first, then y+1, before vein mining. */
-function buildHeadClearQueue (ore) {
+/** Head clear at TP stand column: feet+2 then feet+1 (blocks above landing spot). */
+function buildHeadClearQueue (ore, knownAir) {
   if (!ore) return []
-  return [
-    { x: ore.x, y: ore.y, z: ore.z },
-    { x: ore.x, y: ore.y - 1, z: ore.z }
+  const stand = mineStandPos(ore)
+  const bx = Math.floor(stand.x)
+  const bz = Math.floor(stand.z)
+  const baseY = Math.floor(stand.y - 1.62)
+  const slots = [
+    { x: bx, y: baseY + 2, z: bz },
+    { x: bx, y: baseY + 1, z: bz }
   ]
+  if (!knownAir?.size) return slots
+  return slots.filter(s => !knownAir.has(`${s.x},${s.y},${s.z}`))
 }
 
 function stripHeadSlotsFromVein (player) {
   const ore = player._amLandOre
   if (!ore || !player._automineVein?.length) return
-  const skip = new Set([
-    `${ore.x},${ore.y},${ore.z}`,
-    `${ore.x},${ore.y - 1},${ore.z}`
-  ])
+  const skip = new Set(
+    buildHeadClearQueue(ore).map(b => `${b.x},${b.y},${b.z}`)
+  )
   player._automineVein = player._automineVein.filter(b => !skip.has(`${b.x},${b.y},${b.z}`))
 }
 
 function beginHeadClear (player) {
   if (!player._amLandOre) return
-  player._amHeadClearQueue = buildHeadClearQueue(player._amLandOre)
+  player._amHeadClearQueue = buildHeadClearQueue(player._amLandOre, player._amKnownAir)
   stripHeadSlotsFromVein(player)
   player._amBodyClear = player._amHeadClearQueue.length > 0
   player._amBodyMiningState = {}
@@ -679,16 +684,8 @@ function startTpToNearestOre (player, authParams) {
   for (const vein of veins) {
     if (vein.length < minVeinSize) continue
 
-    let cx = 0
-    let cy = 0
-    let cz = 0
-    for (const v of vein) { cx += v.x; cy += v.y; cz += v.z }
-    cx /= vein.length
-    cy /= vein.length
-    cz /= vein.length
-
     let closestSafeOreInVein = null
-    let closestToCenter = Infinity
+    let closestPlayerDist = Infinity
     let closestVeinDist = Infinity
 
     for (const ore of vein) {
@@ -708,18 +705,14 @@ function startTpToNearestOre (player, authParams) {
           player._amLavaMap.has(`${txFloor},${tyFloor - 1},${tzFloor}`)) continue
       if (isLavaInPath(pos, { x: targetX, y: targetY, z: targetZ }, player._amLavaMap)) continue
 
-      const cdx = ore.x - cx
-      const cdy = ore.y - cy
-      const cdz = ore.z - cz
-      const centerDist = cdx * cdx + cdy * cdy + cdz * cdz
       const dx = ore.x - pos.x
       const dy = ore.y - pos.y
       const dz = ore.z - pos.z
       const d = dx * dx + dy * dy + dz * dz
       if (d < closestVeinDist) closestVeinDist = d
 
-      if (centerDist < closestToCenter) {
-        closestToCenter = centerDist
+      if (d < closestPlayerDist) {
+        closestPlayerDist = d
         closestSafeOreInVein = ore
       }
     }
