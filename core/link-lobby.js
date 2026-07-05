@@ -1,6 +1,8 @@
 'use strict'
 
 const theme = require('./theme')
+const { sendSystemChat } = require('./chat')
+const { getArmedLinkReminder } = require('./player-access')
 
 const LOBBY_TITLE = '§1Paradox Network\n§7Link your account at paradoxnetwork.online'
 
@@ -174,6 +176,17 @@ function sendLobbySpawn (player, config) {
     })
 
     sendLobbyTitle(player)
+
+    const reminder = getArmedLinkReminder(player)
+    if (reminder) {
+      setTimeout(() => {
+        try {
+          sendSystemChat(player,
+            `${theme.line('Link', `§7run §f${reminder.command}§7 in chat`)}\n` +
+            `§8Code: §f${reminder.code}`)
+        } catch (e) {}
+      }, 800)
+    }
     return true
   } catch (e) {
     return false

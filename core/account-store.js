@@ -229,7 +229,7 @@ function armMinecraftLink (accountId, gamertag) {
 
   const code = genLinkCode()
   const expiresAt = Date.now() + ARM_TTL_MS
-  acc.linkArmed = { code, gamertag: tag, expiresAt, armedAt: Date.now() }
+  acc.linkArmed = { code, gamertag: tag, expiresAt, armedAt: Date.now(), codeDelivered: false }
   db.accounts[accountId] = acc
   saveDb(db)
 
@@ -258,10 +258,31 @@ function findArmedLinkForGamertag (name) {
     if (!acc.linkArmed) continue
     if (acc.minecraft?.name) continue
     if (acc.linkArmed.gamertag.toLowerCase() === key) {
-      return { account: acc, code: acc.linkArmed.code }
+      return {
+        account: acc,
+        code: acc.linkArmed.code,
+        codeDelivered: !!acc.linkArmed.codeDelivered
+      }
     }
   }
   return null
+}
+
+function markArmedCodeDelivered (name) {
+  const db = getDb()
+  const key = String(name || '').trim().toLowerCase()
+  if (!key) return false
+
+  for (const [id, acc] of Object.entries(db.accounts)) {
+    clearExpiredArms(acc)
+    if (!acc.linkArmed) continue
+    if (acc.linkArmed.gamertag.toLowerCase() !== key) continue
+    acc.linkArmed.codeDelivered = true
+    db.accounts[id] = acc
+    saveDb(db)
+    return true
+  }
+  return false
 }
 
 function consumeLinkCode (code, minecraftProfile) {
@@ -380,6 +401,7 @@ module.exports = {
   setServerMode,
   clearServerMode,
   armMinecraftLink,
+  markArmedCodeDelivered,
   findArmedLinkForGamertag,
   consumeLinkCode,
   findAccountByMinecraft,

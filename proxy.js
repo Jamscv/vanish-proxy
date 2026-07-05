@@ -117,6 +117,7 @@ const handlePackDownload = createHandlePackDownload({
 
 const {
   resolvePlayerAccess,
+  isAccountPlayAuthorized,
   checkArmedDisconnect,
   ensureMicrosoftAuth
 } = require('./core/player-access')
@@ -134,20 +135,25 @@ relay.openUpstreamConnection = async function (player, clientAddr) {
     return
   }
 
-  const authed = await ensureMicrosoftAuth(player, config)
-  if (!authed) {
-    console.log(`[Access] Microsoft auth required for ${name}`)
-    return
+  const access = resolvePlayerAccess(player)
+  const needsLinkLobby = !isAccountPlayAuthorized(access.account)
+
+  // Minecraft link happens in void lobby — don't require Microsoft auth yet
+  if (!needsLinkLobby) {
+    const authed = await ensureMicrosoftAuth(player, config)
+    if (!authed) {
+      console.log(`[Access] Microsoft auth required for ${name}`)
+      return
+    }
   }
 
-  if (config.get('features.enablePackInjection') && playerNeedsPackForPlayer(player)) {
+  if (!needsLinkLobby && config.get('features.enablePackInjection') && playerNeedsPackForPlayer(player)) {
     const packKey = getPlayerPackKey(player)
     console.log(`[Pack] Phase 1 download for ${name} (${packKey || 'no-key'})`)
     handlePackDownload(player)
     return
   }
 
-  const access = resolvePlayerAccess(player)
   player._paradoxAccount = access.account
   player._paradoxAuthorized = access.authorized
   player._paradoxLinked = !!access.account?.minecraft?.name

@@ -2,7 +2,11 @@
 
 const fs = require('fs')
 const path = require('path')
-const { findAccountByMinecraft, findArmedLinkForGamertag } = require('./account-store')
+const {
+  findAccountByMinecraft,
+  findArmedLinkForGamertag,
+  markArmedCodeDelivered
+} = require('./account-store')
 
 function playerProfile (player) {
   const p = player?.profile || {}
@@ -46,11 +50,17 @@ function hasAuthCache (player, profilesFolder) {
   }
 }
 
+/**
+ * First join after arming: kick once with the link code.
+ * Reconnect: skip kick and let them into the void lobby to run /?link <code>.
+ */
 function checkArmedDisconnect (player) {
   if (player._paradoxArmedDisconnect) return true
   const prof = playerProfile(player)
   const armed = findArmedLinkForGamertag(prof.name)
   if (!armed) return false
+
+  if (armed.codeDelivered) return false
 
   const code = armed.code
   const theme = require('./theme')
@@ -58,6 +68,8 @@ function checkArmedDisconnect (player) {
   const cmd = `/${p}link ${code}`
 
   player._paradoxArmedDisconnect = true
+  markArmedCodeDelivered(prof.name)
+
   setTimeout(() => {
     try {
       player.disconnect(
@@ -70,6 +82,18 @@ function checkArmedDisconnect (player) {
     } catch (e) {}
   }, 400)
   return true
+}
+
+function getArmedLinkReminder (player) {
+  const prof = playerProfile(player)
+  const armed = findArmedLinkForGamertag(prof.name)
+  if (!armed || !armed.codeDelivered) return null
+  const theme = require('./theme')
+  const p = theme.prefix || ''
+  return {
+    code: armed.code,
+    command: `/${p}link ${armed.code}`
+  }
 }
 
 function ensureMicrosoftAuth (player, config) {
@@ -130,5 +154,6 @@ module.exports = {
   resolvePlayerAccess,
   hasAuthCache,
   checkArmedDisconnect,
+  getArmedLinkReminder,
   ensureMicrosoftAuth
 }
