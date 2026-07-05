@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connect — Paradox Network</title>
+  <link rel="icon" href="/assets/paradox.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="bg-layer mesh"></div>
+  <div class="bg-layer grid-bg"></div>
+  <div class="bg-layer"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+
+  <div id="site-nav"></div>
+
+  <div class="wrap">
+    <header class="reveal" style="padding-top:2.5rem;">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> Bedrock edition</div>
+      <h1 class="page-title">Connect to <span class="accent">Paradox</span></h1>
+      <p class="page-sub">Add the server in Minecraft Bedrock. Paradox handles auth and forwards you to Lifeboat.</p>
+    </header>
+
+    <div class="card reveal text-center mb-2">
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.5rem;">Server address</p>
+      <div class="connect-box" style="font-size:1.1rem;margin:0 auto;max-width:400px;">play.paradoxnetwork.online</div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-top:0.75rem;">Port <strong style="color:var(--blue-bright)">19132</strong> · Protocol <strong style="color:var(--blue-bright)">1.26.30</strong></p>
+    </div>
+
+    <div class="grid-2 mb-2">
+      <div class="card card-hover reveal step-card">
+        <div class="step-num">1</div>
+        <div>
+          <h3>Open Servers</h3>
+          <p style="color:var(--muted);font-size:0.92rem;">Minecraft → Play → Servers → Add Server</p>
+        </div>
+      </div>
+      <div class="card card-hover reveal step-card">
+        <div class="step-num">2</div>
+        <div>
+          <h3>Enter details</h3>
+          <p style="color:var(--muted);font-size:0.92rem;">Name: <strong>Paradox Network</strong><br>Address: <strong>play.paradoxnetwork.online</strong><br>Port: <strong>19132</strong></p>
+        </div>
+      </div>
+      <div class="card card-hover reveal step-card">
+        <div class="step-num">3</div>
+        <div>
+          <h3>Sign in with Microsoft</h3>
+          <p style="color:var(--muted);font-size:0.92rem;">First connect may ask you to visit <strong>microsoft.com/link</strong> — same as vanilla Minecraft.</p>
+        </div>
+      </div>
+      <div class="card card-hover reveal step-card">
+        <div class="step-num">4</div>
+        <div>
+          <h3>Enable modules</h3>
+          <p style="color:var(--muted);font-size:0.92rem;">Run <code>?.disabler on</code> first, then toggle modules. Type <code>?help</code> for the full list.</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="card reveal">
+      <h3 class="section-title">Requirements</h3>
+      <ul style="color:var(--muted);font-size:0.92rem;padding-left:1.25rem;line-height:2;">
+        <li>Minecraft Bedrock <strong style="color:var(--text)">1.26.30</strong></li>
+        <li>Valid Microsoft / Xbox account (Lifeboat premium)</li>
+        <li>Optional: link web profile at <a href="/link-account" style="color:var(--blue-bright)">Link Account</a></li>
+      </ul>
+      <div class="hero-cta mt-1">
+        <a class="btn btn-primary" href="/link-account">Link your account</a>
+        <a class="btn btn-ghost" href="/features">View features</a>
+      </div>
+    </section>
+
+    <footer class="site-footer reveal">
+      <span>© Paradox Network</span>
+      <a href="/">Home</a>
+    </footer>
+  </div>
+
+  <script src="/assets/site.js"></script>
+  <script>ParadoxSite.initSite('connect')</script>
+</body>
+</html>

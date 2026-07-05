@@ -22,8 +22,8 @@ async function pollStatus () {
     if (data.deviceCode?.user_code) {
       const code = data.deviceCode.user_code
       document.getElementById('user-code').textContent = code
-      const link = document.getElementById('open-link')
-      link.href = `https://microsoft.com/link?otc=${encodeURIComponent(code)}`
+      document.getElementById('open-link').href =
+        `https://microsoft.com/link?otc=${encodeURIComponent(code)}`
       show('code-panel')
     }
 
@@ -34,14 +34,11 @@ async function pollStatus () {
         location.href = '/dashboard'
         return
       }
-      const err = await fin.json().catch(() => ({}))
-      fail(err.error === 'still_pending' ? 'Still waiting — finish sign-in on Microsoft first.' : 'Could not finish sign-in.')
+      fail('Could not finish sign-in. Try again.')
       return
     }
 
-    if (data.status === 'error') {
-      fail(data.error || 'Microsoft sign-in failed.')
-    }
+    if (data.status === 'error') fail(data.error || 'Sign-in failed.')
   } catch (e) {
     fail('Lost connection to server.')
   }
@@ -55,7 +52,7 @@ async function start () {
   try {
     const res = await fetch('/auth/device/start', { method: 'POST' })
     const data = await res.json()
-    if (!data.authId) throw new Error('no_auth_id')
+    if (!data.authId) throw new Error('no_auth')
     authId = data.authId
     pollTimer = setInterval(pollStatus, 2000)
     pollStatus()

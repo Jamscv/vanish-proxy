@@ -1,15 +1,3 @@
-function showToast (msg) {
-  const el = document.getElementById('toast')
-  if (!el) return
-  el.textContent = msg
-  el.classList.add('show')
-  setTimeout(() => el.classList.remove('show'), 3200)
-}
-
-function initials (name) {
-  return String(name || '?').trim().split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase()
-}
-
 function formatExpiry (ts) {
   const left = Math.max(0, ts - Date.now())
   const m = Math.floor(left / 60000)
@@ -51,7 +39,6 @@ async function loadCode () {
     if (data.expiresAt <= Date.now()) clearInterval(expiryTimer)
   }, 1000)
   expiryEl.textContent = formatExpiry(data.expiresAt)
-  return data
 }
 
 async function boot () {
@@ -72,15 +59,13 @@ async function boot () {
 
     const acc = data.account
     document.getElementById('display-name').textContent = acc.displayName
-    document.getElementById('email').textContent = acc.email || 'Microsoft account'
-    document.getElementById('avatar').textContent = initials(acc.displayName)
+    document.getElementById('email').textContent = acc.email || `XUID ${acc.xuid || '—'}`
     renderLink(acc)
 
-    if (!acc.minecraft?.name) {
-      await loadCode()
-    }
+    if (!acc.minecraft?.name) await loadCode()
+    ParadoxSite.refreshAuthNav()
   } catch (e) {
-    showToast('Could not load dashboard.')
+    ParadoxSite.showToast('Could not load dashboard.')
   }
 
   document.getElementById('btn-logout')?.addEventListener('click', async () => {
@@ -90,15 +75,15 @@ async function boot () {
 
   document.getElementById('btn-copy')?.addEventListener('click', () => {
     const cmd = document.getElementById('link-command').textContent
-    navigator.clipboard.writeText(cmd).then(() => showToast('Copied to clipboard'))
+    navigator.clipboard.writeText(cmd).then(() => ParadoxSite.showToast('Copied!'))
   })
 
   document.getElementById('btn-refresh')?.addEventListener('click', async () => {
     try {
       await loadCode()
-      showToast('New code generated')
+      ParadoxSite.showToast('New code generated')
     } catch (e) {
-      showToast('Failed to generate code')
+      ParadoxSite.showToast('Failed to generate code')
     }
   })
 }

@@ -4,78 +4,70 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard — Paradox Network</title>
+  <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <div class="mesh"></div>
-  <div class="grid-bg"></div>
+  <div class="bg-layer mesh"></div>
+  <div class="bg-layer grid-bg"></div>
+  <div class="bg-layer"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+
+  <div id="site-nav"></div>
 
   <div class="wrap">
-    <nav>
-      <a class="brand" href="/">
-        <div class="brand-mark">P</div>
-        <span>Paradox Network</span>
-      </a>
-      <div class="nav-actions">
-        <button class="btn btn-ghost" id="btn-logout" type="button">Sign out</button>
-      </div>
-    </nav>
-
-    <div id="gate" class="card" style="margin-top:2rem;text-align:center;">
-      <p style="color:var(--muted);margin-bottom:1rem;">You need to sign in to view your dashboard.</p>
-      <a class="btn btn-ms" href="/login" style="max-width:320px;margin:0 auto;">
-        <svg viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#f25022"/><rect x="12" width="10" height="10" fill="#7fba00"/><rect y="12" width="10" height="10" fill="#00a4ef"/><rect x="12" y="12" width="10" height="10" fill="#ffb900"/></svg>
-        Sign in with Microsoft
-      </a>
+    <div id="gate" class="card reveal text-center" style="margin-top:2rem;max-width:480px;margin-left:auto;margin-right:auto;">
+      <img src="/assets/paradox.png" alt="" width="48" height="48" style="margin-bottom:0.75rem;">
+      <p style="color:var(--muted);margin-bottom:1rem;">Sign in to view your dashboard.</p>
+      <a class="btn btn-primary" href="/login">Sign in with Microsoft</a>
     </div>
 
     <div id="dash" class="hidden">
-      <div class="profile-chip" style="margin-top:1.5rem;">
-        <div class="avatar" id="avatar">?</div>
+      <div class="profile-chip reveal" style="margin-top:2rem;">
+        <img src="/assets/paradox.png" alt="" width="52" height="52" style="border-radius:14px;box-shadow:0 4px 20px rgba(37,99,235,0.35);">
         <div>
           <h2 id="display-name">Player</h2>
           <p id="email">—</p>
         </div>
+        <button class="btn btn-ghost btn-sm" id="btn-logout" type="button" style="margin-left:auto;">Sign out</button>
       </div>
 
-      <div class="dash-grid">
-        <div class="card">
-          <h3 style="margin-bottom:0.5rem;">Minecraft link</h3>
-          <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.75rem;" id="link-status-text">Not linked yet</p>
+      <div class="dash-grid reveal">
+        <div class="card card-hover">
+          <h3 class="section-title" style="font-size:1rem;">Minecraft link</h3>
+          <p style="color:var(--muted);font-size:0.88rem;margin-bottom:0.65rem;" id="link-status-text">Not linked</p>
           <span class="badge badge-warn" id="link-badge">Unlinked</span>
         </div>
-
-        <div class="card">
-          <h3 style="margin-bottom:0.5rem;">Connect</h3>
-          <p style="color:var(--muted);font-size:0.9rem;">Add this server in Bedrock:</p>
-          <div class="connect-box">play.paradoxnetwork.online</div>
-          <p style="color:var(--muted);font-size:0.85rem;margin-top:0.5rem;">Port <strong style="color:var(--blue-bright)">19132</strong></p>
+        <div class="card card-hover">
+          <h3 class="section-title" style="font-size:1rem;">Server</h3>
+          <p style="color:var(--muted);font-size:0.88rem;">Bedrock address</p>
+          <div class="connect-box" style="margin-top:0.5rem;font-size:0.88rem;">play.paradoxnetwork.online:19132</div>
         </div>
       </div>
 
-      <div class="card" style="margin-top:1.25rem;" id="link-panel">
-        <h3 style="margin-bottom:0.35rem;">Link code</h3>
-        <p style="color:var(--muted);font-size:0.9rem;">In-game, run the command below. Codes expire in 15 minutes.</p>
+      <div class="card reveal" id="link-panel">
+        <h3 class="section-title" style="font-size:1rem;">In-game link code</h3>
+        <p style="color:var(--muted);font-size:0.88rem;">Run this command in Paradox. Expires in 15 minutes.</p>
         <div class="code-display" id="link-code">------</div>
-        <p style="text-align:center;font-family:var(--mono);color:var(--blue-bright);" id="link-command">.link ------</p>
-        <div style="display:flex;gap:0.75rem;justify-content:center;margin-top:1rem;flex-wrap:wrap;">
+        <p class="text-center" style="font-family:var(--mono);color:var(--blue-bright);font-size:0.95rem;" id="link-command">.link ------</p>
+        <div class="btn-row">
           <button class="btn btn-primary" id="btn-copy" type="button">Copy command</button>
           <button class="btn btn-ghost" id="btn-refresh" type="button">New code</button>
         </div>
-        <p style="text-align:center;color:var(--muted);font-size:0.8rem;margin-top:0.75rem;" id="code-expiry"></p>
+        <p class="text-center" style="color:var(--muted);font-size:0.78rem;margin-top:0.75rem;" id="code-expiry"></p>
       </div>
     </div>
 
-    <footer>
+    <footer class="site-footer reveal">
       <span>© Paradox Network</span>
-      <span>paradoxnetwork.online</span>
+      <a href="/link-account">Link guide</a>
     </footer>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <script src="/assets/site.js"></script>
   <script src="/assets/dashboard.js"></script>
+  <script>ParadoxSite.initSite('dashboard')</script>
 </body>
 </html>

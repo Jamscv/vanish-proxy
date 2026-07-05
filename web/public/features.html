@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Features — Paradox Network</title>
+  <link rel="icon" href="/assets/paradox.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="bg-layer mesh"></div>
+  <div class="bg-layer grid-bg"></div>
+  <div class="bg-layer"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+
+  <div id="site-nav"></div>
+
+  <div class="wrap">
+    <header class="reveal" style="padding-top:2.5rem;">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> Module suite</div>
+      <h1 class="page-title">Everything under <span class="accent">one proxy</span></h1>
+      <p class="page-sub">Paradox sits between your client and Lifeboat — injecting packs, routing packets, and running modules server-side.</p>
+    </header>
+
+    <section class="grid-2 mb-2">
+      <div class="card card-hover reveal">
+        <div class="feature-icon">⛏</div>
+        <h3>Mining &amp; ESP</h3>
+        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Automated ore farming and visual overlays baked into the resource pack.</p>
+        <span class="module-tag">AutoMine</span>
+        <span class="module-tag">OreESP</span>
+        <span class="module-tag">StorageESP</span>
+      </div>
+      <div class="card card-hover reveal">
+        <div class="feature-icon">⚔</div>
+        <h3>Combat</h3>
+        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Aim assistance, reach, and entity tracking optimized for Lifeboat PvP.</p>
+        <span class="module-tag">KillAura</span>
+        <span class="module-tag">Aimbot</span>
+        <span class="module-tag">Tracers</span>
+        <span class="module-tag">InfiniteReach</span>
+      </div>
+      <div class="card card-hover reveal">
+        <div class="feature-icon">✈</div>
+        <h3>Movement</h3>
+        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Flight, teleport, and anti-kick systems with tick-zero Lifeboat compatibility.</p>
+        <span class="module-tag">Fly</span>
+        <span class="module-tag">CreativeFly</span>
+        <span class="module-tag">BlockTP</span>
+        <span class="module-tag">NoFall</span>
+      </div>
+      <div class="card card-hover reveal">
+        <div class="feature-icon">◈</div>
+        <h3>HUD &amp; pack</h3>
+        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Injected resource pack with arraylist, ESP glyphs, and a polished dark overlay.</p>
+        <span class="module-tag">Arraylist</span>
+        <span class="module-tag">Fullbright</span>
+        <span class="module-tag">Pack inject</span>
+      </div>
+    </section>
+
+    <section class="card reveal">
+      <h3 class="section-title">How it works</h3>
+      <p style="color:var(--muted);font-size:0.95rem;line-height:1.75;">
+        Your Bedrock client connects to <strong style="color:var(--text)">Paradox Network</strong> instead of Lifeboat directly.
+        The proxy authenticates with Microsoft, forwards you to <code>play.lbsg.net</code>, and layers modules on every packet.
+        Commands use the <code>?</code> prefix — toggle features in-game without restarting.
+      </p>
+      <div class="hero-cta mt-1">
+        <a class="btn btn-primary" href="/connect">Set up connection</a>
+        <a class="btn btn-ghost" href="/login">Sign in</a>
+      </div>
+    </section>
+
+    <footer class="site-footer reveal">
+      <span>© Paradox Network</span>
+      <a href="/">Home</a>
+    </footer>
+  </div>
+
+  <script src="/assets/site.js"></script>
+  <script>ParadoxSite.initSite('features')</script>
+</body>
+</html>

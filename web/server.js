@@ -115,13 +115,19 @@ app.post('/auth/logout', (req, res) => {
   })
 })
 
-app.get('/login', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'login.html'))
-})
+const HTML_PAGES = {
+  '/features': 'features.html',
+  '/connect': 'connect.html',
+  '/link-account': 'link-account.html',
+  '/login': 'login.html',
+  '/dashboard': 'dashboard.html'
+}
 
-app.get('/dashboard', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'dashboard.html'))
-})
+for (const [route, file] of Object.entries(HTML_PAGES)) {
+  app.get(route, (_req, res) => {
+    res.sendFile(path.join(__dirname, 'public', file))
+  })
+}
 
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/') || req.path.startsWith('/auth/')) {
