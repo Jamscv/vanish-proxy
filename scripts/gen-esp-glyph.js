@@ -18,8 +18,8 @@ const OUT = path.join(__dirname, '..', 'resource_pack', 'font', 'glyph_F8.png')
 const BORDER = 2
 const OUTLINE = 4
 const OUTLINE_RGB = [0, 0, 0]
-// Sweet spot for nametag scale: visible ring, still clearly see-through.
-const OUTLINE_ALPHA = 125
+// Nametag scale 0.01 needs ~130+ or the ring vanishes; 138 was slightly too solid.
+const OUTLINE_ALPHA = 132
 
 const COLORS = [
   /* F800 */ { name: 'chest',     rgb: [225, 145,  40] },
