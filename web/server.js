@@ -38,7 +38,7 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: BASE_URL.startsWith('https'),
+    secure: webCfg.cookieSecure === true || (webCfg.cookieSecure !== false && BASE_URL.startsWith('https')),
     sameSite: 'lax',
     maxAge: 14 * 24 * 60 * 60 * 1000
   }

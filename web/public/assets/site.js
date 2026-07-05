@@ -27,17 +27,29 @@ function renderNav (activeId, mountId = 'nav-root') {
   refreshNavAuth()
 }
 
+async function api (path, opts = {}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts
+  })
+  let data = null
+  const text = await res.text()
+  if (text) {
+    try { data = JSON.parse(text) } catch (e) { data = { raw: text } }
+  }
+  return { res, data }
+}
+
 async function refreshNavAuth () {
   const slot = document.getElementById('nav-auth')
   if (!slot) return
   try {
-    const res = await fetch('/api/me')
-    const data = await res.json()
-    if (data.authenticated) {
+    const { data } = await api('/api/me')
+    if (data?.authenticated) {
+      const name = data.username || data.email || 'Account'
       const dest = data.serverMode ? '/dashboard' : '/servers'
-      slot.innerHTML = `
-        <a class="btn btn-ghost btn-sm" href="${dest}">@${data.username}</a>
-      `
+      slot.innerHTML = `<a class="btn btn-ghost btn-sm" href="${dest}">@${name}</a>`
     } else {
       slot.innerHTML = `
         <a class="btn btn-ghost btn-sm" href="/login">Log in</a>
@@ -51,13 +63,30 @@ async function refreshNavAuth () {
 
 async function requireAuth (redirect) {
   const next = redirect || `${location.pathname}${location.search}`
-  const res = await fetch('/api/me')
-  const data = await res.json()
-  if (!data.authenticated) {
-    location.href = `/login?next=${encodeURIComponent(next)}`
+  try {
+    const { data } = await api('/api/me')
+    if (!data?.authenticated) {
+      location.href = `/login?next=${encodeURIComponent(next)}`
+      return null
+    }
+    return data
+  } catch (e) {
+    toast('Could not reach server. Try refreshing.')
     return null
   }
-  return data
+}
+
+function resolveStep (user) {
+  if (!user) return 'select_server'
+  if (user.step) return user.step
+  if (!user.serverMode) return 'select_server'
+  if (!user.minecraft?.name) return 'link_minecraft'
+  if (!user.microsoft?.displayName) return 'link_microsoft'
+  return 'complete'
+}
+
+function displayName (user) {
+  return user?.username || user?.email?.split('@')[0] || 'Player'
 }
 
 function getNextParam () {
@@ -86,8 +115,22 @@ async function copyText (text) {
     toast('Copied to clipboard')
     return true
   } catch (e) {
-    toast('Could not copy')
-    return false
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.left = '-9999px'
+    document.body.appendChild(ta)
+    ta.select()
+    try {
+      document.execCommand('copy')
+      toast('Copied to clipboard')
+      return true
+    } catch (e2) {
+      toast('Could not copy — select and copy manually')
+      return false
+    } finally {
+      document.body.removeChild(ta)
+    }
   }
 }
 
@@ -95,4 +138,6 @@ function initPage (pageId) {
   renderNav(pageId)
 }
 
-window.Site = { initPage, requireAuth, refreshNavAuth, toast, copyText, getNextParam }
+window.Site = {
+  initPage, requireAuth, refreshNavAuth, toast, copyText, getNextParam, api, resolveStep, displayName
+}

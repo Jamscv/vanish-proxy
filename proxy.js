@@ -107,24 +107,6 @@ const relay = new Relay({
   }
 })
 
-// ─── Pack injection override (Meteor style for Lifeboat) ───────────────────
-const originalOpenUpstream = relay.openUpstreamConnection.bind(relay)
-
-relay.openUpstreamConnection = async function (player, clientAddr) {
-  if (config.get('features.enablePackInjection') && playerNeedsPackForPlayer(player)) {
-    const packKey = getPlayerPackKey(player)
-    console.log(`[Pack] Phase 1 download for ${player.profile?.name || 'Unknown'} (${packKey || 'no-key'})`)
-    handlePackDownload(player)
-    return
-  }
-
-  if (config.get('features.enablePackInjection')) {
-    console.log(`[Pack] Phase 2 play for ${player.profile?.name || 'Unknown'} — connecting upstream`)
-  }
-
-  return originalOpenUpstream(player, clientAddr)
-}
-
 const handlePackDownload = createHandlePackDownload({
   packInjector,
   markPlayerHasPackForPlayer,
@@ -132,6 +114,57 @@ const handlePackDownload = createHandlePackDownload({
   logger: packLogger,
   theme
 })
+
+const {
+  resolvePlayerAccess,
+  checkArmedDisconnect,
+  ensureMicrosoftAuth
+} = require('./core/player-access')
+const { startLinkLobby } = require('./core/link-lobby')
+const accountLinkMod = require('./modules/account-link')
+
+// ─── Pack injection override (Meteor style for Lifeboat) ───────────────────
+const originalOpenUpstream = relay.openUpstreamConnection.bind(relay)
+
+relay.openUpstreamConnection = async function (player, clientAddr) {
+  const name = player.profile?.name || 'Unknown'
+
+  if (checkArmedDisconnect(player) || player._paradoxArmedDisconnect) {
+    console.log(`[Access] Armed link disconnect for ${name}`)
+    return
+  }
+
+  const authed = await ensureMicrosoftAuth(player, config)
+  if (!authed) {
+    console.log(`[Access] Microsoft auth required for ${name}`)
+    return
+  }
+
+  if (config.get('features.enablePackInjection') && playerNeedsPackForPlayer(player)) {
+    const packKey = getPlayerPackKey(player)
+    console.log(`[Pack] Phase 1 download for ${name} (${packKey || 'no-key'})`)
+    handlePackDownload(player)
+    return
+  }
+
+  const access = resolvePlayerAccess(player)
+  player._paradoxAccount = access.account
+  player._paradoxAuthorized = access.authorized
+  player._paradoxLinked = !!access.account?.minecraft?.name
+
+  if (!access.authorized) {
+    console.log(`[Access] Link lobby for ${name} (not linked/whitelisted)`)
+    startLinkLobby(player, config)
+    return
+  }
+
+  if (config.get('features.enablePackInjection')) {
+    attachPackStack(player)
+    console.log(`[Pack] Phase 2 play for ${name} — connecting upstream`)
+  }
+
+  return originalOpenUpstream(player, clientAddr)
+}
 
 // Handle upstream auth / connection errors gracefully (e.g. Microsoft 429 rate limits)
 relay.on('error', (err) => {
@@ -172,12 +205,27 @@ relay.on('connect', (player) => {
     return
   }
 
-  // Pack stack injection for returning players (Phase 2) — merge our HUD into Lifeboat packs
-  if (config.get('features.enablePackInjection')) {
-    attachPackStack(player)
+  const access = resolvePlayerAccess(player)
+  player._paradoxAccount = access.account
+  player._paradoxAuthorized = access.authorized
+  player._paradoxLinked = !!access.account?.minecraft?.name
+
+  if (typeof accountLinkMod.onPlayer === 'function') {
+    accountLinkMod.onPlayer(player)
   }
 
-  // Run all module player hooks (fly, killaura, arraylist, clickgui...)
+  if (player._paradoxArmedDisconnect) return
+
+  if (!player._paradoxAuthorized) {
+    const { createLogger } = require('./core/logger')
+    const log = createLogger('Paradox')
+    const chatCmd = require('./modules/chat-commands')
+    if (typeof chatCmd.onPlayer === 'function') {
+      chatCmd.onPlayer(player, relay, config, log)
+    }
+    return
+  }
+
   if (config.get('features.enableModules')) {
     const { createLogger } = require('./core/logger')
     runOnPlayer(player, relay, config, createLogger('Paradox'))

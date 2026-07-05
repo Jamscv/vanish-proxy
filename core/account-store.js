@@ -95,6 +95,23 @@ function findByEmail (db, email) {
   return null
 }
 
+function normalizeAccount (acc) {
+  if (!acc) return null
+  let changed = false
+  if (!acc.username) {
+    acc.username = acc.displayName ||
+      acc.microsoft?.displayName ||
+      (acc.email ? String(acc.email).split('@')[0] : null) ||
+      'User'
+    changed = true
+  }
+  if (acc.whitelisted === undefined) {
+    acc.whitelisted = !!acc.minecraft?.name
+    changed = true
+  }
+  return { acc, changed }
+}
+
 function createWebAccount ({ username, email, password }) {
   const db = getDb()
   const uname = String(username || '').trim()
@@ -117,6 +134,7 @@ function createWebAccount ({ username, email, password }) {
     minecraft: null,
     microsoft: null,
     linkArmed: null,
+    whitelisted: false,
     createdAt: Date.now(),
     lastLoginAt: Date.now()
   }
@@ -162,7 +180,14 @@ function publicAccount (acc) {
 
 function getAccount (id) {
   const db = getDb()
-  return db.accounts[id] || null
+  const acc = db.accounts[id] || null
+  if (!acc) return null
+  const { acc: normalized, changed } = normalizeAccount(acc)
+  if (changed) {
+    db.accounts[id] = normalized
+    saveDb(db)
+  }
+  return normalized
 }
 
 function getPublicAccount (id) {
@@ -284,6 +309,7 @@ function consumeLinkCode (code, minecraftProfile) {
     name: String(name),
     linkedAt: Date.now()
   }
+  matched.whitelisted = true
   matched.linkArmed = null
   db.accounts[matched.id] = matched
   saveDb(db)
@@ -291,9 +317,17 @@ function consumeLinkCode (code, minecraftProfile) {
   return { ok: true, account: publicAccount(matched) }
 }
 
+function isPlayerPlayAllowed (account) {
+  if (!account) return false
+  if (!account.minecraft?.name) return false
+  if (account.whitelisted === false) return false
+  return true
+}
+
 function findAccountByMinecraft (uuid, name) {
   const db = getDb()
   for (const acc of Object.values(db.accounts)) {
+    normalizeAccount(acc)
     if (!acc.minecraft) continue
     if (uuid && acc.minecraft.uuid && acc.minecraft.uuid === String(uuid)) return acc
     if (name && acc.minecraft.name &&
@@ -349,6 +383,7 @@ module.exports = {
   findArmedLinkForGamertag,
   consumeLinkCode,
   findAccountByMinecraft,
+  isPlayerPlayAllowed,
   linkMicrosoftToAccount,
   getDashboardState,
   publicAccount

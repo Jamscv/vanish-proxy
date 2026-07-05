@@ -10,14 +10,12 @@ async function handleRegister (e) {
   const btn = e.target.querySelector('button[type="submit"]')
   btn.disabled = true
   try {
-    const res = await fetch('/api/auth/register', {
+    const { res, data } = await Site.api('/api/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     })
-    const data = await res.json()
     if (!res.ok) {
-      err.textContent = data.message || 'Registration failed.'
+      err.textContent = data?.message || 'Registration failed.'
       return
     }
     location.href = '/servers'
@@ -39,12 +37,10 @@ async function handleLogin (e) {
   const btn = e.target.querySelector('button[type="submit"]')
   btn.disabled = true
   try {
-    const res = await fetch('/api/auth/login', {
+    const { res, data } = await Site.api('/api/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     })
-    const data = await res.json()
     if (!res.ok) {
       err.textContent = 'Invalid username/email or password.'
       return

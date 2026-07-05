@@ -331,6 +331,14 @@ module.exports = {
       const { cmd: cmdName, args } = parsed
       if (!commands[cmdName]) return
 
+      if ((player._paradoxLinkLobby || !player._paradoxAuthorized) &&
+          cmdName !== 'link' && cmdName !== 'help') {
+        des.canceled = true
+        sendMessage(player, theme.line('Account',
+          '§7link at §fparadoxnetwork.online§7 before using modules'))
+        return
+      }
+
       des.canceled = true
 
       if (config?.get?.('logging.logCommands')) {

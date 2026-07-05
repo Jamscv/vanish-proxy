@@ -5,8 +5,9 @@ const theme = require('../core/theme')
 const {
   consumeLinkCode,
   findAccountByMinecraft,
-  findArmedLinkForGamertag
+  isPlayerPlayAllowed
 } = require('../core/account-store')
+const { checkArmedDisconnect } = require('../core/player-access')
 
 const CMD = 'link'
 
@@ -34,24 +35,11 @@ module.exports = {
     if (linked) {
       player._paradoxLinked = true
       player._paradoxAccount = linked
+      player._paradoxAuthorized = isPlayerPlayAllowed(linked)
       return
     }
 
-    const armed = findArmedLinkForGamertag(prof.name)
-    if (armed) {
-      const code = armed.code
-      setTimeout(() => {
-        try {
-          player.disconnect(
-            '§1Paradox Network §8— §7Account Link\n\n' +
-            `§7Gamertag: §f${prof.name}\n` +
-            `§7Your code: §f${code}\n\n` +
-            `§7Reconnect and run §f${cmdLabel(code)}\n` +
-            '§8paradoxnetwork.online/dashboard'
-          )
-        } catch (e) {}
-      }, 350)
-    }
+    checkArmedDisconnect(player)
   },
 
   onEnable () {
@@ -88,8 +76,10 @@ module.exports = {
 
       player._paradoxLinked = true
       player._paradoxAccount = result.account
+      player._paradoxAuthorized = isPlayerPlayAllowed(result.account)
       sendMessage(player, theme.line('Account',
-        `§alinked to §f@${result.account.username}`))
+        `§alinked to §f@${result.account.username}\n` +
+        `§7reconnect to access Lifeboat`))
     }, {
       code: { type: 'string', optional: true }
     })

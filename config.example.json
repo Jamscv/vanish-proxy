@@ -35,6 +35,7 @@
     "host": "127.0.0.1",
     "port": 3000,
     "baseUrl": "https://paradoxnetwork.online",
-    "sessionSecret": "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+    "sessionSecret": "CHANGE_ME_TO_A_LONG_RANDOM_SECRET",
+    "cookieSecure": false
   }
 }

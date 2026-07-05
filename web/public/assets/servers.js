@@ -13,9 +13,10 @@ async function boot () {
     return
   }
 
-  const res = await fetch('/api/servers')
-  const { servers } = await res.json()
+  const { data } = await Site.api('/api/servers')
+  const servers = data?.servers || []
   const grid = document.getElementById('server-grid')
+  if (!grid) return
   grid.innerHTML = ''
 
   for (const s of servers) {
@@ -38,7 +39,8 @@ async function boot () {
         selected = s.id
         document.querySelectorAll('.server-card').forEach(c => c.classList.remove('selected'))
         card.classList.add('selected')
-        document.getElementById('btn-continue').disabled = false
+        const btn = document.getElementById('btn-continue')
+        if (btn) btn.disabled = false
         const hint = document.getElementById('select-hint')
         if (hint) hint.textContent = `${s.name} selected — continue to dashboard`
       })
@@ -63,9 +65,8 @@ document.getElementById('btn-continue')?.addEventListener('click', async () => {
   btn.disabled = true
   btn.textContent = 'Loading…'
   try {
-    const res = await fetch('/api/server/select', {
+    const { res } = await Site.api('/api/server/select', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: selected })
     })
     if (res.ok) location.href = '/dashboard'

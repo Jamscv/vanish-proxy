@@ -4,7 +4,7 @@ let statusPoll = null
 
 function setSteps (step) {
   const map = { select_server: 0, link_minecraft: 1, link_microsoft: 2, complete: 3 }
-  const idx = map[step] ?? 0
+  const idx = map[step] ?? 1
   document.querySelectorAll('.step-item').forEach((el, i) => {
     el.classList.remove('active', 'done')
     if (i < idx) el.classList.add('done')
@@ -13,21 +13,27 @@ function setSteps (step) {
 }
 
 function showPanel (id) {
-  for (const p of ['panel-mc', 'panel-ms', 'panel-done']) {
-    document.getElementById(p)?.classList.toggle('hidden', p !== id)
+  for (const p of ['panel-mc', 'panel-ms', 'panel-done', 'panel-error']) {
+    const el = document.getElementById(p)
+    if (el) el.classList.toggle('hidden', p !== id)
   }
+}
+
+function showError (msg) {
+  const el = document.getElementById('panel-error-msg')
+  if (el) el.textContent = msg
+  showPanel('panel-error')
 }
 
 function startStatusPoll () {
   stopStatusPoll()
   statusPoll = setInterval(async () => {
     try {
-      const res = await fetch('/api/me')
-      const data = await res.json()
-      if (!data.authenticated) return
-      if (data.step !== 'link_minecraft') {
+      const { data } = await Site.api('/api/me')
+      if (!data?.authenticated) return
+      if (Site.resolveStep(data) !== 'link_minecraft') {
         stopStatusPoll()
-        loadDashboard(data)
+        renderDashboard(data)
       }
     } catch (e) {}
   }, 2500)
@@ -43,20 +49,24 @@ function stopStatusPoll () {
 async function armLink () {
   const tag = document.getElementById('gamertag')?.value?.trim()
   const err = document.getElementById('arm-error')
-  err.textContent = ''
-  if (!tag) { err.textContent = 'Enter your Minecraft gamertag.'; return }
+  if (err) err.textContent = ''
+  if (!tag) {
+    if (err) err.textContent = 'Enter your Minecraft gamertag.'
+    return
+  }
 
   const btn = document.getElementById('btn-arm')
+  if (!btn) return
   btn.disabled = true
+  btn.textContent = 'Arming…'
   try {
-    const res = await fetch('/api/minecraft/arm', {
+    const { res, data } = await Site.api('/api/minecraft/arm', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ gamertag: tag })
     })
-    const data = await res.json()
     if (!res.ok) {
-      err.textContent = data.message || 'Could not arm link.'
+      if (err) err.textContent = data?.message || 'Could not arm link.'
+      Site.toast(data?.message || 'Could not arm link.')
       return
     }
     document.getElementById('link-code').textContent = data.code
@@ -66,25 +76,28 @@ async function armLink () {
     startStatusPoll()
     Site.toast('Join the server — you will be disconnected with your code.')
   } catch (e) {
-    err.textContent = 'Connection error.'
+    if (err) err.textContent = 'Connection error.'
+    Site.toast('Connection error.')
+  } finally {
+    btn.disabled = false
+    btn.textContent = 'Arm link session'
   }
-  btn.disabled = false
 }
 
 async function startMicrosoft () {
   const panel = document.getElementById('ms-flow')
-  panel.classList.remove('hidden')
-  document.getElementById('ms-loading').classList.remove('hidden')
-  document.getElementById('ms-code-panel').classList.add('hidden')
-  document.getElementById('ms-error').classList.add('hidden')
-  document.getElementById('btn-ms').disabled = true
+  if (panel) panel.classList.remove('hidden')
+  document.getElementById('ms-loading')?.classList.remove('hidden')
+  document.getElementById('ms-code-panel')?.classList.add('hidden')
+  document.getElementById('ms-error')?.classList.add('hidden')
+  const msBtn = document.getElementById('btn-ms')
+  if (msBtn) msBtn.disabled = true
 
   try {
-    const res = await fetch('/api/microsoft/start', { method: 'POST' })
-    const data = await res.json()
+    const { res, data } = await Site.api('/api/microsoft/start', { method: 'POST' })
     if (!res.ok) {
       Site.toast('Link Minecraft first.')
-      document.getElementById('btn-ms').disabled = false
+      if (msBtn) msBtn.disabled = false
       return
     }
     msAuthId = data.authId
@@ -93,90 +106,112 @@ async function startMicrosoft () {
     pollMicrosoft()
   } catch (e) {
     Site.toast('Failed to start Microsoft link.')
-    document.getElementById('btn-ms').disabled = false
+    if (msBtn) msBtn.disabled = false
   }
 }
 
 async function pollMicrosoft () {
   if (!msAuthId) return
   try {
-    const res = await fetch(`/api/microsoft/status/${msAuthId}`)
-    const data = await res.json()
-
-    if (data.deviceCode?.user_code) {
-      document.getElementById('ms-loading').classList.add('hidden')
-      document.getElementById('ms-code-panel').classList.remove('hidden')
+    const { data } = await Site.api(`/api/microsoft/status/${msAuthId}`)
+    if (data?.deviceCode?.user_code) {
+      document.getElementById('ms-loading')?.classList.add('hidden')
+      document.getElementById('ms-code-panel')?.classList.remove('hidden')
       document.getElementById('ms-user-code').textContent = data.deviceCode.user_code
-      document.getElementById('ms-open-link').href =
-        `https://microsoft.com/link?otc=${encodeURIComponent(data.deviceCode.user_code)}`
+      const link = document.getElementById('ms-open-link')
+      if (link) link.href = `https://microsoft.com/link?otc=${encodeURIComponent(data.deviceCode.user_code)}`
     }
-
-    if (data.status === 'complete') {
+    if (data?.status === 'complete') {
       clearInterval(msPoll)
-      const fin = await fetch(`/api/microsoft/complete/${msAuthId}`, { method: 'POST' })
+      msPoll = null
+      const { res: fin } = await Site.api(`/api/microsoft/complete/${msAuthId}`, { method: 'POST' })
       if (fin.ok) {
         Site.toast('Microsoft linked!')
-        loadDashboard()
+        await loadDashboard()
       }
     }
-    if (data.status === 'error') {
+    if (data?.status === 'error') {
       clearInterval(msPoll)
-      document.getElementById('ms-error').classList.remove('hidden')
-      document.getElementById('ms-error').textContent = data.error || 'Microsoft link failed.'
-      document.getElementById('btn-ms').disabled = false
+      msPoll = null
+      const errEl = document.getElementById('ms-error')
+      if (errEl) {
+        errEl.classList.remove('hidden')
+        errEl.textContent = data.error || 'Microsoft link failed.'
+      }
+      const msBtn = document.getElementById('btn-ms')
+      if (msBtn) msBtn.disabled = false
     }
   } catch (e) {}
 }
 
-async function loadDashboard (cached) {
-  const user = cached || await Site.requireAuth()
-  if (!user) return
+function renderDashboard (user) {
+  const step = Site.resolveStep(user)
+
+  document.getElementById('user-name').textContent = Site.displayName(user)
+  document.getElementById('server-name').textContent = user.server?.name || user.serverMode || '—'
+  setSteps(step)
+
+  const changeBtn = document.getElementById('btn-change-server')
+  if (changeBtn) changeBtn.style.display = user.minecraft?.name ? 'none' : ''
 
   if (!user.serverMode) {
     location.href = '/servers'
     return
   }
 
-  document.getElementById('user-name').textContent = user.username
-  document.getElementById('server-name').textContent = user.server?.name || user.serverMode
-  setSteps(user.step)
-
-  const changeBtn = document.getElementById('btn-change-server')
-  if (changeBtn) {
-    changeBtn.style.display = user.minecraft?.name ? 'none' : ''
-  }
-
-  if (user.step === 'link_minecraft') {
+  if (step === 'link_minecraft') {
     showPanel('panel-mc')
     if (user.linkArmed) {
-      document.getElementById('gamertag').value = user.linkArmed.gamertag
+      const gt = document.getElementById('gamertag')
+      if (gt) gt.value = user.linkArmed.gamertag
       document.getElementById('link-code').textContent = user.linkArmed.code
       document.getElementById('link-cmd').textContent = `/?link ${user.linkArmed.code}`
       document.getElementById('link-server').textContent =
         `${user.server?.host || 'play.paradoxnetwork.online'}:${user.server?.port || 19132}`
-      document.getElementById('armed-box').classList.remove('hidden')
+      document.getElementById('armed-box')?.classList.remove('hidden')
       startStatusPoll()
     } else {
       stopStatusPoll()
       document.getElementById('armed-box')?.classList.add('hidden')
     }
-  } else if (user.step === 'link_microsoft') {
+    return
+  }
+
+  if (step === 'link_microsoft') {
     stopStatusPoll()
     showPanel('panel-ms')
-    document.getElementById('mc-name').textContent = user.minecraft?.name || '—'
-    document.getElementById('btn-ms').disabled = false
-  } else if (user.step === 'complete') {
+    const mc = document.getElementById('mc-name')
+    if (mc) mc.textContent = user.minecraft?.name || '—'
+    const msBtn = document.getElementById('btn-ms')
+    if (msBtn) msBtn.disabled = false
+    return
+  }
+
+  if (step === 'complete') {
     stopStatusPoll()
     showPanel('panel-done')
     document.getElementById('done-mc').textContent = user.minecraft?.name || '—'
     document.getElementById('done-ms').textContent = user.microsoft?.displayName || '—'
+    return
+  }
+
+  showPanel('panel-mc')
+}
+
+async function loadDashboard () {
+  const user = await Site.requireAuth()
+  if (!user) return
+  try {
+    renderDashboard(user)
+  } catch (e) {
+    showError('Dashboard failed to load. Try refreshing or signing in again.')
   }
 }
 
 async function changeServer () {
-  if (!confirm('Change server? This clears your server selection. You can re-select Lifeboat.')) return
+  if (!confirm('Change server? This clears your server selection.')) return
   try {
-    const res = await fetch('/api/server/clear', { method: 'POST' })
+    const { res } = await Site.api('/api/server/clear', { method: 'POST' })
     if (res.ok) location.href = '/servers'
     else Site.toast('Cannot change server after Minecraft is linked.')
   } catch (e) {
@@ -184,23 +219,34 @@ async function changeServer () {
   }
 }
 
-document.getElementById('btn-arm')?.addEventListener('click', armLink)
-document.getElementById('btn-copy')?.addEventListener('click', () => {
-  const cmd = document.getElementById('link-cmd')?.textContent
-  if (cmd) Site.copyText(cmd)
-})
-document.getElementById('btn-ms')?.addEventListener('click', startMicrosoft)
-document.getElementById('btn-logout')?.addEventListener('click', async () => {
-  stopStatusPoll()
-  if (msPoll) clearInterval(msPoll)
-  await fetch('/api/auth/logout', { method: 'POST' })
-  location.href = '/'
-})
-document.getElementById('btn-change-server')?.addEventListener('click', changeServer)
+function bindDashboard () {
+  document.getElementById('btn-arm')?.addEventListener('click', armLink)
+  document.getElementById('btn-copy')?.addEventListener('click', () => {
+    const cmd = document.getElementById('link-cmd')?.textContent
+    if (cmd) Site.copyText(cmd)
+  })
+  document.getElementById('btn-ms')?.addEventListener('click', startMicrosoft)
+  document.getElementById('btn-logout')?.addEventListener('click', async () => {
+    stopStatusPoll()
+    if (msPoll) clearInterval(msPoll)
+    await Site.api('/api/auth/logout', { method: 'POST' })
+    location.href = '/'
+  })
+  document.getElementById('btn-change-server')?.addEventListener('click', changeServer)
+  document.getElementById('btn-retry')?.addEventListener('click', () => loadDashboard())
+  document.getElementById('gamertag')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') armLink()
+  })
+}
 
 window.addEventListener('beforeunload', () => {
   stopStatusPoll()
   if (msPoll) clearInterval(msPoll)
 })
 
-loadDashboard()
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => { bindDashboard(); loadDashboard() })
+} else {
+  bindDashboard()
+  loadDashboard()
+}
