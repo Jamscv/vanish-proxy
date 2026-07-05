@@ -17,7 +17,7 @@ require('./core/ensure-patches')
 const { Relay } = require('bedrock-protocol')
 const { Config } = require('./core/config')
 const { printParadoxBanner } = require('./core/banner')
-const { loadModules, runOnPlayer } = require('./modules/loader')
+const { loadModules, ensurePlayerModules } = require('./modules/loader')
 
 const path = require('path')
 const fs = require('fs')
@@ -163,6 +163,8 @@ relay.openUpstreamConnection = async function (player, clientAddr) {
     console.log(`[Pack] Phase 2 play for ${name} — connecting upstream`)
   }
 
+  ensurePlayerModules(player, relay, config, packLogger)
+
   return originalOpenUpstream(player, clientAddr)
 }
 
@@ -196,6 +198,19 @@ relay.getAdvertisement = function () {
   return ad
 }
 
+function refreshPlayerAccess (player) {
+  const access = resolvePlayerAccess(player)
+  player._paradoxAccount = access.account
+  player._paradoxAuthorized = access.authorized
+  player._paradoxLinked = !!access.account?.minecraft?.name
+  return access
+}
+
+function tryBindPlayerModules (player) {
+  refreshPlayerAccess(player)
+  ensurePlayerModules(player, relay, config, packLogger)
+}
+
 relay.on('connect', (player) => {
   const ip = (player.connection?.address || '').split('/')[0] || 'unknown'
 
@@ -205,24 +220,15 @@ relay.on('connect', (player) => {
     return
   }
 
-  const access = resolvePlayerAccess(player)
-  player._paradoxAccount = access.account
-  player._paradoxAuthorized = access.authorized
-  player._paradoxLinked = !!access.account?.minecraft?.name
+  refreshPlayerAccess(player)
 
   if (typeof accountLinkMod.onPlayer === 'function') {
     accountLinkMod.onPlayer(player)
   }
 
-  if (!player._paradoxAuthorized) {
-    // Profile isn't ready yet on connect — link code is sent from openUpstreamConnection after login.
-    return
-  }
-
-  if (config.get('features.enableModules')) {
-    const { createLogger } = require('./core/logger')
-    runOnPlayer(player, relay, config, createLogger('Paradox'))
-  }
+  // Profile/gamertag is not ready on raw connect — bind modules after login/join.
+  player.once('login', tryBindPlayerModules)
+  player.once('join', tryBindPlayerModules)
 
   // Keep MOTD / player count fresh in server list pings
   try { relay.raknet?.updateAdvertisement?.() } catch (_) {}

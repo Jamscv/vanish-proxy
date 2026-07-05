@@ -66,6 +66,14 @@ function loadModules (relay, config, log = logger) {
   console.log(`${'\x1b[90m'}${loaded.length} modules ready${'\x1b[0m'}\n`)
 }
 
+function ensurePlayerModules (player, relay, config, log = logger) {
+  if (!config.get('features.enableModules')) return false
+  if (player._paradoxModulesBound) return false
+  player._paradoxModulesBound = true
+  runOnPlayer(player, relay, config, log)
+  return true
+}
+
 function runOnPlayer (player, relay, config, log = logger) {
   try {
     const { installSafePacketHooks } = require('../core/safe-packet-hooks')
@@ -112,4 +120,4 @@ function getLoadedModules () {
   return loaded
 }
 
-module.exports = { loadModules, runOnPlayer, getLoadedModules }
+module.exports = { loadModules, runOnPlayer, ensurePlayerModules, getLoadedModules }
