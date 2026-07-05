@@ -30,17 +30,15 @@ function renderNav (activeId, mountId = 'nav-root') {
     <header class="nav">
       <a class="brand" href="/">
         <span class="brand-mark">
-          <img src="/assets/paradox.png" alt="" width="40" height="40">
+          <img src="/assets/paradox.png" alt="" width="36" height="36">
         </span>
         <span>
           <span class="brand-name">Paradox</span>
           <span class="brand-sub">Network</span>
         </span>
       </a>
-      <div class="nav-center">
-        ${links}
-        <span class="nav-end" id="nav-auth"></span>
-      </div>
+      <nav class="nav-links">${links}</nav>
+      <div class="nav-actions" id="nav-auth"></div>
     </header>
   `
   refreshNavAuth()
@@ -179,7 +177,7 @@ async function copyText (text) {
 }
 
 function showConnectNav (show) {
-  const link = document.querySelector('.nav-center a[href="/connect"]')
+  const link = document.querySelector('.nav-links a[href="/connect"]')
   if (link) link.style.display = show ? '' : 'none'
 }
 
