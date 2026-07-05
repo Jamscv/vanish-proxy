@@ -1,7 +1,7 @@
 let selected = null
 
 const SERVER_META = {
-  lifeboat: { icon: '🛟', desc: 'Full module suite with pack injection and linked account support.' }
+  lifeboat: { icon: '🛟', desc: 'Bedrock 1.26.30 · Pack injection for OreESP & HUD · Lifeboat disabler · AutoMine vein mining · Fly, KillAura, BlockTP, and 20+ modules after void-lobby verification.' }
 }
 
 async function boot () {

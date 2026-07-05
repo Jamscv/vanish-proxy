@@ -14,21 +14,34 @@
     <div id="nav-root"></div>
     <main class="container">
       <header class="page-head">
-        <p class="label">Lifeboat</p>
-        <h1>Connect</h1>
-        <p class="lead">Your account is linked. Join the proxy below.</p>
+        <p class="label">Lifeboat · Ready</p>
+        <h1>Connect to Paradox</h1>
+        <p class="lead">Your Paradox account, Bedrock gamertag, and Microsoft sign-in are verified. Add the server below in Minecraft Bedrock 1.26.30 — the proxy handles pack injection, session whitelist, and forwarding to Lifeboat.</p>
       </header>
       <div class="card text-center mb-2">
-        <p class="label">Server address</p>
+        <p class="label">Proxy address</p>
         <div class="code-box" style="font-size:1.1rem;letter-spacing:0.04em;">play.paradoxnetwork.online:19132</div>
-        <p class="text-sm text-muted">Protocol 1.26.30 · <span class="cmd-chip">/?help</span></p>
+        <p class="text-sm text-muted">Bedrock protocol 1.26.30 · Commands: <span class="cmd-chip">/?help</span></p>
+      </div>
+      <div class="card mb-2">
+        <p class="label">First join</p>
+        <ul class="instruction-list" style="margin-top:0.75rem;">
+          <li><span class="instruction-num">1</span><span>Paradox authenticates your session against the whitelist tied to your web account and gamertag.</span></li>
+          <li><span class="instruction-num">2</span><span>The proxy pushes the Paradox resource pack — accept it. This pack powers OreESP, StorageESP, and the Arraylist HUD.</span></li>
+          <li><span class="instruction-num">3</span><span>Once loaded, you transfer straight into Lifeboat with every module available.</span></li>
+        </ul>
+      </div>
+      <div class="card mb-2">
+        <p class="label">On Lifeboat</p>
+        <p class="text-sm text-muted" style="margin-top:0.5rem;">Run <span class="cmd-chip">/?disabler on</span> before enabling Fly, BlockTP, Noclip, or other movement modules — it suppresses Lifeboat anti-cheat packets so cheats stay stable. Toggle modules with <span class="cmd-chip">/?&lt;module&gt; on</span>. Type <span class="cmd-chip">/?help</span> for the full command list.</p>
       </div>
       <div class="card">
-        <p class="text-sm text-muted">First join downloads the resource pack and signs you in. After that you'll load into Lifeboat with full module access.</p>
+        <p class="label">Troubleshooting</p>
+        <p class="text-sm text-muted" style="margin-top:0.5rem;">Stuck in the void lobby? Your gamertag may not match the dashboard or Microsoft auth may be incomplete — return to the dashboard and finish both steps. Modules greyed out or missing? Rejoin so the pack re-downloads. Wrong server version? Paradox only supports Bedrock 1.26.30.</p>
       </div>
     </main>
   </div>
-  <script src="/assets/site.js?v=3"></script>
+  <script src="/assets/site.js?v=4"></script>
   <script>Site.initPage('connect')</script>
 </body>
 </html>

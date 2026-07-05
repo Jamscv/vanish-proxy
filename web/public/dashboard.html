@@ -20,7 +20,7 @@
           <div>
             <p class="label">Dashboard</p>
             <h1>Hello, <span id="user-name" class="accent">…</span></h1>
-            <p class="text-sm text-muted" style="margin-top:0.4rem;">Server: <strong id="server-name" style="color:var(--text);">…</strong></p>
+            <p class="text-sm text-muted" style="margin-top:0.4rem;">Mode: <strong id="server-name" style="color:var(--text);">…</strong> — complete each step below to unlock the proxy whitelist and Lifeboat transfer.</p>
           </div>
           <div class="gap-1">
             <button class="btn btn-ghost btn-sm" id="btn-change-server" type="button">Change server</button>
@@ -44,8 +44,8 @@
       <section id="panel-mc" class="card hidden">
         <div class="panel-head">
           <div>
-            <h2>Link Minecraft</h2>
-            <p class="text-sm text-muted">Enter your exact Bedrock gamertag, then join the proxy to get your code.</p>
+            <h2>Bind Bedrock gamertag</h2>
+            <p class="text-sm text-muted">Type the exact name shown above your character in Minecraft Bedrock — case-sensitive. Paradox uses it to match your in-game session to this web account.</p>
           </div>
           <span class="status-pill pending">Step 2</span>
         </div>
@@ -54,16 +54,16 @@
           <input class="input" id="gamertag" type="text" placeholder="Your in-game name" autocomplete="off" spellcheck="false">
         </div>
         <p class="form-error" id="arm-error"></p>
-        <button class="btn btn-primary" id="btn-arm" type="button">Arm link session</button>
+        <button class="btn btn-primary" id="btn-arm" type="button">Arm void-lobby link</button>
         <div id="armed-box" class="hidden">
           <div class="divider"></div>
           <p class="label text-center">Link code</p>
           <div class="code-box" id="link-code">------</div>
           <div class="cmd-box" id="link-cmd">/?link ------</div>
           <ul class="instruction-list">
-            <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">play.paradoxnetwork.online:19132</strong></span></li>
-            <li><span class="instruction-num">2</span><span>You'll disconnect with the code above</span></li>
-            <li><span class="instruction-num">3</span><span>Reconnect and run the command in chat</span></li>
+            <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">play.paradoxnetwork.online:19132</strong> on Bedrock 1.26.30 — you'll spawn in the void lobby.</span></li>
+            <li><span class="instruction-num">2</span><span>Paradox kicks you with the link code displayed above. Note it down before reconnecting.</span></li>
+            <li><span class="instruction-num">3</span><span>Rejoin the proxy and paste the command into chat. This binds your gamertag to your Paradox account.</span></li>
           </ul>
           <div class="text-center"><button class="btn btn-secondary btn-sm" id="btn-copy" type="button">Copy command</button></div>
           <div class="polling-hint"><div class="spinner"></div><span>Waiting for in-game link…</span></div>
@@ -73,8 +73,8 @@
       <section id="panel-ms" class="card hidden">
         <div class="panel-head">
           <div>
-            <h2>Link Microsoft</h2>
-            <p class="text-sm text-muted">Minecraft: <strong id="mc-name" style="color:var(--success);">—</strong></p>
+            <h2>Microsoft device auth</h2>
+            <p class="text-sm text-muted">Gamertag bound: <strong id="mc-name" style="color:var(--success);">—</strong>. Paradox needs a Microsoft/Xbox sign-in so the proxy can verify your session and push the resource pack on join.</p>
           </div>
           <span class="status-pill ok">Step 3</span>
         </div>
@@ -105,8 +105,8 @@
 
       <section id="panel-done" class="card hidden text-center">
         <img src="/assets/paradox.png" alt="" width="64" height="64" style="margin-bottom:1rem;">
-        <h2>You're all set</h2>
-        <p class="text-sm text-muted mb-2">Fully linked. Use <span class="cmd-chip">/?help</span> in-game.</p>
+        <h2>Whitelist active</h2>
+        <p class="text-sm text-muted mb-2">Paradox account, Bedrock gamertag, and Microsoft sign-in all match. Join <span class="mono">play.paradoxnetwork.online:19132</span>, accept the resource pack, and you'll land on Lifeboat with the full module suite. On Lifeboat run <span class="cmd-chip">/?disabler on</span> first, then <span class="cmd-chip">/?help</span> for commands.</p>
         <div class="complete-grid">
           <div class="card" style="padding:1rem;"><p class="label">Minecraft</p><p id="done-mc" style="font-weight:600;">—</p></div>
           <div class="card" style="padding:1rem;"><p class="label">Microsoft</p><p id="done-ms" style="font-weight:600;">—</p></div>
@@ -115,8 +115,8 @@
       </section>
     </main>
   </div>
-  <script src="/assets/site.js?v=3"></script>
-  <script src="/assets/dashboard.js?v=3"></script>
+  <script src="/assets/site.js?v=4"></script>
+  <script src="/assets/dashboard.js?v=4"></script>
   <script>Site.initPage('dashboard')</script>
 </body>
 </html>
