@@ -76,7 +76,7 @@ fs.mkdirSync(UI_DIR, { recursive: true })
 // Client caches packs by UUID. After StorageESP added font/glyphs under the
 // old UUID, clients kept that blob and reject the new minimal zip as
 // "incompatible". Bump PACK_SCHEMA to force fresh UUIDs + full re-download.
-const PACK_SCHEMA = 'lifeboat-boost-v38-glyph-outline'
+const PACK_SCHEMA = 'lifeboat-boost-v39-glyph-outline'
 const PACK_IDS_PATH = path.join(ROOT, '.pack-ids.json')
 let headerUUID
 let moduleUUID

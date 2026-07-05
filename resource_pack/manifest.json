@@ -3,11 +3,11 @@
   "header": {
     "name": "Paradox Network HUD",
     "description": "Paradox Network Proxy client HUD",
-    "uuid": "caabf215-3c3c-4d1e-a343-578034763583",
+    "uuid": "f98e0657-78ac-4b6b-8c46-5aef41283987",
     "version": [
       3,
       0,
-      38
+      39
     ],
     "min_engine_version": [
       1,
@@ -18,11 +18,11 @@
   "modules": [
     {
       "type": "resources",
-      "uuid": "9a06e4a2-c227-4093-bed7-c250df81e597",
+      "uuid": "28692551-bee9-479c-9cbc-0a1cca8f9cce",
       "version": [
         3,
         0,
-        38
+        39
       ]
     }
   ]
