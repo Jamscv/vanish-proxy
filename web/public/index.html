@@ -7,8 +7,8 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=7">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=8">
 </head>
 <body>
   <div class="bg bg-aurora"></div>
@@ -18,74 +18,32 @@
   <div class="shell">
     <div id="nav-root"></div>
     <main class="container">
-      <section class="intro">
-        <div class="intro-copy">
-          <p class="eyebrow reveal">
-            <span class="eyebrow-dot"></span>
-            Lifeboat · Bedrock 1.26.30
-          </p>
-          <h1 class="intro-title reveal reveal-delay-1">
-            <span class="line">Own every</span>
-            <span class="line intro-rotate-wrap">
-              <span class="intro-rotate">
-                <span>fight.</span>
-                <span>mine.</span>
-                <span>move.</span>
-              </span>
-            </span>
-            <span class="line">on Lifeboat.</span>
-          </h1>
-          <p class="lead reveal reveal-delay-2">Paradox is the Bedrock client built for Lifeboat — KillAura, AutoMine, Fly, ESP, and 20+ modules ready when you are. Sign up, link your account in two minutes, and join at <span class="mono">play.paradoxnetwork.online:19132</span>.</p>
-          <div class="intro-actions reveal reveal-delay-3">
-            <a class="btn btn-hero btn-ripple" href="/register">
-              <span class="icon icon-lg" id="hero-play-icon"></span>
-              Start playing
-            </a>
-            <a class="btn btn-outline btn-lg btn-ripple" href="/features">Browse modules</a>
-          </div>
-          <div class="intro-meta reveal reveal-delay-4">
-            <div class="intro-meta-item">
-              <strong>20+</strong>
-              <span>Modules</span>
-            </div>
-            <div class="intro-meta-item">
-              <strong>Lifeboat</strong>
-              <span>Server mode</span>
-            </div>
-            <div class="intro-meta-item">
-              <strong>2 min</strong>
-              <span>Setup time</span>
-            </div>
+      <section class="hero">
+        <div class="hero-content reveal">
+          <p class="eyebrow">Lifeboat · Bedrock 1.26.30</p>
+          <h1 class="hero-title">Own Lifeboat.</h1>
+          <p class="hero-desc">KillAura, AutoMine, Fly, ESP, and 20+ modules for Bedrock. Sign up, link in two minutes, play at <span class="mono">play.paradoxnetwork.online:19132</span>.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg btn-ripple" href="/register">Get started</a>
+            <a class="btn btn-outline btn-ripple" href="/features">Modules</a>
           </div>
         </div>
-        <div class="intro-stage reveal reveal-delay-2">
-          <div class="orbit-stage">
-            <div class="orbit-ring orbit-ring-1"></div>
-            <div class="orbit-ring orbit-ring-2"></div>
-            <div class="orbit-ring orbit-ring-3"></div>
-            <div class="orbit-glow"></div>
-            <img class="orbit-logo" src="/assets/paradox.png" alt="Paradox Network">
-            <span class="orbit-chip orbit-chip-1">KillAura</span>
-            <span class="orbit-chip orbit-chip-2">AutoMine</span>
-            <span class="orbit-chip orbit-chip-3">Fly</span>
-            <span class="orbit-chip orbit-chip-4">OreESP</span>
-            <span class="orbit-chip orbit-chip-5">BlockTP</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="marquee-section reveal">
-        <div class="marquee">
-          <div class="marquee-track">
-            <span class="marquee-pill hot">KillAura</span><span class="marquee-pill">Aimbot</span><span class="marquee-pill">Tracers</span><span class="marquee-pill hot">AutoMine</span><span class="marquee-pill">OreESP</span><span class="marquee-pill">StorageESP</span><span class="marquee-pill hot">Fly</span><span class="marquee-pill">BlockTP</span><span class="marquee-pill">Noclip</span><span class="marquee-pill">NoFall</span><span class="marquee-pill">AutoChest</span><span class="marquee-pill">Radar</span><span class="marquee-pill">Arraylist</span><span class="marquee-pill">Fullbright</span>
-            <span class="marquee-pill hot">KillAura</span><span class="marquee-pill">Aimbot</span><span class="marquee-pill">Tracers</span><span class="marquee-pill hot">AutoMine</span><span class="marquee-pill">OreESP</span><span class="marquee-pill">StorageESP</span><span class="marquee-pill hot">Fly</span><span class="marquee-pill">BlockTP</span><span class="marquee-pill">Noclip</span><span class="marquee-pill">NoFall</span><span class="marquee-pill">AutoChest</span><span class="marquee-pill">Radar</span><span class="marquee-pill">Arraylist</span><span class="marquee-pill">Fullbright</span>
+        <div class="hero-panel reveal reveal-delay-1">
+          <div class="hero-panel-card">
+            <img class="hero-panel-logo" src="/assets/paradox.png" alt="Paradox">
+            <div class="hero-module-grid">
+              <div class="hero-module-cell">KillAura</div>
+              <div class="hero-module-cell">AutoMine</div>
+              <div class="hero-module-cell">Fly</div>
+              <div class="hero-module-cell">OreESP</div>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="section-head reveal">
-        <h2>Built for <span class="text-grad">Lifeboat</span></h2>
-        <p class="lead">Three advantages. One client. Everything toggles in-game with <span class="cmd-chip">/?</span> commands.</p>
+        <h2>What you get</h2>
+        <p class="lead">Toggle everything in-game with <span class="cmd-chip">/?</span> commands.</p>
       </section>
 
       <div class="pillars reveal-stagger">
@@ -107,8 +65,8 @@
       </div>
 
       <section class="section-head reveal">
-        <h2>Get in <span class="text-grad">three steps</span></h2>
-        <p class="lead">No complicated setup. Create your account, pick Lifeboat, and you're ready to play.</p>
+        <h2>Get started</h2>
+        <p class="lead">Three steps. Under two minutes.</p>
       </section>
 
       <div class="steps-strip reveal">
@@ -130,9 +88,9 @@
       </div>
 
       <section class="cta-banner reveal">
-        <h2>Ready to run Lifeboat?</h2>
-        <p>Join players already using Paradox. Free to sign up — full module access after linking.</p>
-        <a class="btn btn-hero btn-ripple" href="/register">Create your account</a>
+        <h2>Ready to play?</h2>
+        <p>Free account. Full modules after linking.</p>
+        <a class="btn btn-primary btn-lg btn-ripple" href="/register">Create account</a>
       </section>
     </main>
     <footer class="container footer">
@@ -144,12 +102,11 @@
       </div>
     </footer>
   </div>
-  <script src="/assets/icons.js?v=7"></script>
-  <script src="/assets/motion.js?v=7"></script>
-  <script src="/assets/site.js?v=7"></script>
+  <script src="/assets/icons.js?v=8"></script>
+  <script src="/assets/motion.js?v=8"></script>
+  <script src="/assets/site.js?v=8"></script>
   <script>
     Site.initPage('home')
-    document.getElementById('hero-play-icon').innerHTML = Icons.svg('play')
     document.getElementById('pillar-combat').innerHTML = Icons.svg('sword')
     document.getElementById('pillar-mining').innerHTML = Icons.svg('pickaxe')
     document.getElementById('pillar-move').innerHTML = Icons.svg('wings')
