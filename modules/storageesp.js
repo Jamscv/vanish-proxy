@@ -151,12 +151,30 @@ for (const t of STORAGE_TYPES) {
   for (const n of t.blockNames || []) PALETTE_LOOKUP.set(n, t)
 }
 
+function normalizeBlockName (name) {
+  if (!name || typeof name !== 'string') return null
+  if (name.startsWith('minecraft:')) return name
+  if (name.includes(':')) return name
+  return `minecraft:${name}`
+}
+
 function storageTypeFromBlockName (name) {
-  if (!name) return null
-  const direct = PALETTE_LOOKUP.get(name)
+  const n = normalizeBlockName(name)
+  if (!n) return null
+  const direct = PALETTE_LOOKUP.get(n)
   if (direct) return direct
-  if (name.endsWith('_shulker_box')) return SHULKER_TYPE
+  if (n.startsWith('minecraft:lit_')) {
+    const unlit = PALETTE_LOOKUP.get(n.replace('minecraft:lit_', 'minecraft:'))
+    if (unlit) return unlit
+  }
+  if (n.endsWith('_shulker_box')) return SHULKER_TYPE
   return null
+}
+
+function isSameStorageType (prevEntry, blockName) {
+  if (!prevEntry || !blockName) return false
+  const t = storageTypeFromBlockName(blockName)
+  return !!(t && t.id === prevEntry.typeId)
 }
 
 const MAX_RANGE = 256
@@ -211,6 +229,10 @@ module.exports = {
       }
       if (data.name === 'client_cache_miss_response' && data.params) {
         ingestBlobCache(player, data.params)
+        return
+      }
+      if (data.name === 'container_open' && data.params?.coordinates) {
+        touchStorageAt(player, data.params.coordinates)
         return
       }
       if (data.name === 'update_block' && data.params?.position) {
@@ -389,6 +411,16 @@ function removeEntry (player, key) {
   player._seFound.delete(key)
 }
 
+function touchStorageAt (player, pos) {
+  if (!pos || !player._seEnabled) return
+  const key = posKey(pos)
+  const entry = player._seFound.get(key)
+  if (!entry || !player._seTypes[entry.typeId]) return
+  if (player._sePos && dist(player._sePos, entry) <= player._seRange) {
+    if (!player._seMarkers.has(key)) spawnMarker(player, key, entry)
+  }
+}
+
 function applyStorageBlockUpdate (player, params) {
   const pos = params?.position
   const rid = coerceRid(params?.block_runtime_id ?? params?.runtime_id)
@@ -398,6 +430,7 @@ function applyStorageBlockUpdate (player, params) {
 
   const key = posKey(pos)
   const prevRid = player._seBlockRid.get(key)
+  const prevEntry = player._seFound.get(key)
   const blockName = resolveBlockName(player, rid)
 
   if (blockName) setPaletteEntry(player, rid, blockName)
@@ -408,11 +441,19 @@ function applyStorageBlockUpdate (player, params) {
     return
   }
 
-  if (player._seFound.has(key) && prevRid != null && prevRid !== rid && blockName) {
-    const replaced = storageTypeFromBlockName(blockName)
-    if (!replaced) {
-      removeEntry(player, key)
-      player._seBlockRid.delete(key)
+  if (prevEntry && prevRid != null && prevRid !== rid) {
+    if (blockName) {
+      if (!isSameStorageType(prevEntry, blockName) && !storageTypeFromBlockName(blockName)) {
+        removeEntry(player, key)
+        player._seBlockRid.delete(key)
+        return
+      }
+    } else {
+      // Lit furnace / state tick — keep tracking when palette name isn't resolved yet.
+      player._seBlockRid.set(key, rid)
+      if (player._seEnabled && player._seTypes[prevEntry.typeId]) {
+        ingestFound(player, key, { ...prevEntry, rid })
+      }
       return
     }
   }
@@ -424,7 +465,7 @@ function applyStorageBlockUpdate (player, params) {
 
   const type = storageTypeFromBlockName(blockName)
   if (!type) {
-    if (player._seFound.has(key)) removeEntry(player, key)
+    if (prevEntry) removeEntry(player, key)
     return
   }
   if (!player._seTypes[type.id]) {
@@ -541,10 +582,46 @@ function ingestSubchunkStorage (player, params, des) {
       ingestFound(player, key, f)
     }
 
-    pruneSubchunkRegion(player, chunkX, chunkZ, subY, freshKeys)
+    // Only drop blocks explicitly confirmed air/non-storage in this delta — never
+    // prune tracked storage just because a partial subchunk rescan missed it.
+    applySubchunkBlockDeltas(player, sub, chunkX, chunkZ, sub?.subY !== undefined ? sub.subY : subY, freshKeys)
   }
 
   if (player._seEnabled && player._seTracersEnabled) updateTracers(player)
+}
+
+function applySubchunkBlockDeltas (player, sub, chunkX, chunkZ, subY, freshKeys) {
+  if (!sub?.layers?.[0]) return
+  const baseY = subY * 16
+  const layer = sub.layers[0]
+  if (!layer.indices?.length || !layer.palette?.length) return
+  for (let i = 0; i < 4096; i++) {
+    const block = layer.palette[layer.indices[i]]
+    if (!block) continue
+    let blockName = block.name
+    if (blockName && blockName.startsWith('runtime:')) {
+      const parsed = parseInt(blockName.slice(8), 10)
+      if (!isNaN(parsed)) blockName = resolveBlockName(player, parsed)
+    }
+    const lx = (i >> 8) & 0xF
+    const lz = (i >> 4) & 0xF
+    const ly = i & 0xF
+    const key = `${chunkX * 16 + lx},${baseY + ly},${chunkZ * 16 + lz}`
+    if (freshKeys.has(key)) continue
+    if (!player._seFound.has(key)) continue
+    if (!blockName || blockName.startsWith('runtime:')) continue
+    const norm = normalizeBlockName(blockName)
+    if (!norm) continue
+    if (AIR_BLOCK_NAMES.has(norm)) {
+      removeEntry(player, key)
+      if (player._seBlockRid) player._seBlockRid.delete(key)
+      continue
+    }
+    if (!storageTypeFromBlockName(norm)) {
+      removeEntry(player, key)
+      if (player._seBlockRid) player._seBlockRid.delete(key)
+    }
+  }
 }
 
 function pruneSubchunkRegion (player, chunkX, chunkZ, subY, freshKeys = null) {
