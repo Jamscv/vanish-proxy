@@ -7,8 +7,6 @@ const {
   findAccountByMinecraft,
   isPlayerPlayAllowed
 } = require('../core/account-store')
-const { checkArmedDisconnect } = require('../core/player-access')
-
 const CMD = 'link'
 
 function playerProfile (player) {
@@ -36,10 +34,7 @@ module.exports = {
       player._paradoxLinked = true
       player._paradoxAccount = linked
       player._paradoxAuthorized = isPlayerPlayAllowed(linked)
-      return
     }
-
-    checkArmedDisconnect(player)
   },
 
   onEnable () {
@@ -77,9 +72,21 @@ module.exports = {
       player._paradoxLinked = true
       player._paradoxAccount = result.account
       player._paradoxAuthorized = isPlayerPlayAllowed(result.account)
+      player._paradoxLinkLobby = false
+
       sendMessage(player, theme.line('Account',
         `§alinked to §f@${result.account.username}\n` +
-        `§7reconnect to access Lifeboat`))
+        `§7reconnecting with modules…`))
+
+      setTimeout(() => {
+        try {
+          player.disconnect(
+            '§1Paradox Network\n\n' +
+            '§aAccount linked.\n' +
+            '§7Reconnect to join Lifeboat with modules.'
+          )
+        } catch (e) {}
+      }, 1200)
     }, {
       code: { type: 'string', optional: true }
     })

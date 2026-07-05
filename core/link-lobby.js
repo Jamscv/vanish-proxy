@@ -4,30 +4,52 @@ const theme = require('./theme')
 const { sendSystemChat } = require('./chat')
 const { getArmedLinkReminder } = require('./player-access')
 
-const LOBBY_TITLE = '§1Paradox Network\n§7Link your account at paradoxnetwork.online'
-
-function sendLobbyTitle (player) {
+function sendLobbyTitle (player, hint) {
+  const prefix = theme.prefix || '?'
   try {
-    player.queue('set_title', {
-      type: 'title',
-      text: LOBBY_TITLE,
-      fade_in_time: 5,
-      stay_time: 120,
-      fade_out_time: 10,
-      xuid: '',
-      platform_online_id: '',
-      filtered_message: ''
-    })
-    player.queue('set_title', {
-      type: 'subtitle',
-      text: '§8Create account → Select Lifeboat → Arm link → /?link',
-      fade_in_time: 5,
-      stay_time: 120,
-      fade_out_time: 10,
-      xuid: '',
-      platform_online_id: '',
-      filtered_message: ''
-    })
+    if (hint) {
+      player.queue('set_title', {
+        type: 'title',
+        text: '§1Paradox Network',
+        fade_in_time: 5,
+        stay_time: 160,
+        fade_out_time: 10,
+        xuid: '',
+        platform_online_id: '',
+        filtered_message: ''
+      })
+      player.queue('set_title', {
+        type: 'subtitle',
+        text: `§7Run §f${hint.command}§7 in chat`,
+        fade_in_time: 5,
+        stay_time: 160,
+        fade_out_time: 10,
+        xuid: '',
+        platform_online_id: '',
+        filtered_message: ''
+      })
+    } else {
+      player.queue('set_title', {
+        type: 'title',
+        text: '§1Paradox Network',
+        fade_in_time: 5,
+        stay_time: 120,
+        fade_out_time: 10,
+        xuid: '',
+        platform_online_id: '',
+        filtered_message: ''
+      })
+      player.queue('set_title', {
+        type: 'subtitle',
+        text: `§7Sign up at §fparadoxnetwork.online§7 then §f/?${prefix}link <code>`,
+        fade_in_time: 5,
+        stay_time: 120,
+        fade_out_time: 10,
+        xuid: '',
+        platform_online_id: '',
+        filtered_message: ''
+      })
+    }
   } catch (e) {}
 }
 
@@ -37,6 +59,7 @@ function sendLobbySpawn (player, config) {
   const version = config.get('proxy.version', '1.26.30')
   const levelName = config.get('proxy.levelName', '§1§lParadox §8| §7Link Account')
   const prefix = theme.prefix || '?'
+  const hint = getArmedLinkReminder(player)
 
   try {
     player.queue('start_game', {
@@ -175,18 +198,22 @@ function sendLobbySpawn (player, config) {
       enum_values_post_size: 0
     })
 
-    sendLobbyTitle(player)
+    sendLobbyTitle(player, hint)
 
-    const reminder = getArmedLinkReminder(player)
-    if (reminder) {
-      setTimeout(() => {
-        try {
+    setTimeout(() => {
+      try {
+        if (hint) {
           sendSystemChat(player,
-            `${theme.line('Link', `§7run §f${reminder.command}§7 in chat`)}\n` +
-            `§8Code: §f${reminder.code}`)
-        } catch (e) {}
-      }, 800)
-    }
+            `${theme.line('Link', `§7type §f${hint.command}§7 in chat to link your account`)}\n` +
+            `§8Modules unlock after you reconnect`)
+        } else {
+          sendSystemChat(player,
+            `${theme.line('Link', '§7arm your gamertag at §fparadoxnetwork.online')}\n` +
+            `§7then run §f/?${prefix}link <code>`)
+        }
+      } catch (e) {}
+    }, 600)
+
     return true
   } catch (e) {
     return false
@@ -204,8 +231,7 @@ function startLinkLobby (player, config) {
       player.disconnect(
         '§1Paradox Network §8— §7Account Required\n\n' +
         `§7Hi §f${name}§7 — link your account first.\n\n` +
-        '§7Visit §fparadoxnetwork.online\n' +
-        '§7Register → Select Lifeboat → Arm link → Join → /?link'
+        '§7Visit §fparadoxnetwork.online'
       )
     }
   }

@@ -118,7 +118,6 @@ const handlePackDownload = createHandlePackDownload({
 const {
   resolvePlayerAccess,
   isAccountPlayAuthorized,
-  checkArmedDisconnect,
   ensureMicrosoftAuth
 } = require('./core/player-access')
 const { startLinkLobby } = require('./core/link-lobby')
@@ -129,11 +128,6 @@ const originalOpenUpstream = relay.openUpstreamConnection.bind(relay)
 
 relay.openUpstreamConnection = async function (player, clientAddr) {
   const name = player.profile?.name || 'Unknown'
-
-  if (checkArmedDisconnect(player) || player._paradoxArmedDisconnect) {
-    console.log(`[Access] Armed link disconnect for ${name}`)
-    return
-  }
 
   const access = resolvePlayerAccess(player)
   const needsLinkLobby = !isAccountPlayAuthorized(access.account)
@@ -219,8 +213,6 @@ relay.on('connect', (player) => {
   if (typeof accountLinkMod.onPlayer === 'function') {
     accountLinkMod.onPlayer(player)
   }
-
-  if (player._paradoxArmedDisconnect) return
 
   if (!player._paradoxAuthorized) {
     const { createLogger } = require('./core/logger')

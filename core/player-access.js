@@ -4,8 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const {
   findAccountByMinecraft,
-  findArmedLinkForGamertag,
-  markArmedCodeDelivered
+  findArmedLinkForGamertag
 } = require('./account-store')
 
 function playerProfile (player) {
@@ -50,44 +49,11 @@ function hasAuthCache (player, profilesFolder) {
   }
 }
 
-/**
- * First join after arming: kick once with the link code.
- * Reconnect: skip kick and let them into the void lobby to run /?link <code>.
- */
-function checkArmedDisconnect (player) {
-  if (player._paradoxArmedDisconnect) return true
-  const prof = playerProfile(player)
-  const armed = findArmedLinkForGamertag(prof.name)
-  if (!armed) return false
-
-  if (armed.codeDelivered) return false
-
-  const code = armed.code
-  const theme = require('./theme')
-  const p = theme.prefix || ''
-  const cmd = `/${p}link ${code}`
-
-  player._paradoxArmedDisconnect = true
-  markArmedCodeDelivered(prof.name)
-
-  setTimeout(() => {
-    try {
-      player.disconnect(
-        '§1Paradox Network §8— §7Account Link\n\n' +
-        `§7Gamertag: §f${prof.name}\n` +
-        `§7Your code: §f${code}\n\n` +
-        `§7Reconnect and run §f${cmd}\n` +
-        '§8paradoxnetwork.online/dashboard'
-      )
-    } catch (e) {}
-  }, 400)
-  return true
-}
-
+/** Armed link session for this gamertag — shown in void lobby title/chat. */
 function getArmedLinkReminder (player) {
   const prof = playerProfile(player)
   const armed = findArmedLinkForGamertag(prof.name)
-  if (!armed || !armed.codeDelivered) return null
+  if (!armed) return null
   const theme = require('./theme')
   const p = theme.prefix || ''
   return {
@@ -153,7 +119,6 @@ module.exports = {
   isAccountPlayAuthorized,
   resolvePlayerAccess,
   hasAuthCache,
-  checkArmedDisconnect,
   getArmedLinkReminder,
   ensureMicrosoftAuth
 }
