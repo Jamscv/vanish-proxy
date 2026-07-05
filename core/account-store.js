@@ -6,11 +6,22 @@ const crypto = require('crypto')
 
 const DATA_DIR = path.join(__dirname, '..', 'data')
 const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json')
-const LINK_CODES_FILE = path.join(DATA_DIR, 'link-codes.json')
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_LEN = 6
-const CODE_TTL_MS = 15 * 60 * 1000
+const CODE_TTL_MS = 20 * 60 * 1000
+const ARM_TTL_MS = 20 * 60 * 1000
+
+const SERVERS = {
+  lifeboat: {
+    id: 'lifeboat',
+    name: 'Lifeboat Network',
+    protocol: '1.26.30',
+    host: 'play.paradoxnetwork.online',
+    port: 19132,
+    active: true
+  }
+}
 
 function ensureDataDir () {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true })
@@ -33,147 +44,312 @@ function writeJson (file, data) {
   fs.renameSync(tmp, file)
 }
 
-function getAccountsDb () {
+function getDb () {
   return readJson(ACCOUNTS_FILE, { accounts: {} })
 }
 
-function saveAccountsDb (db) {
+function saveDb (db) {
   writeJson(ACCOUNTS_FILE, db)
-}
-
-function getLinkCodesDb () {
-  return readJson(LINK_CODES_FILE, { codes: {} })
-}
-
-function saveLinkCodesDb (db) {
-  writeJson(LINK_CODES_FILE, db)
 }
 
 function genLinkCode () {
   const bytes = crypto.randomBytes(CODE_LEN)
   let out = ''
-  for (let i = 0; i < CODE_LEN; i++) {
-    out += CODE_CHARS[bytes[i] % CODE_CHARS.length]
-  }
+  for (let i = 0; i < CODE_LEN; i++) out += CODE_CHARS[bytes[i] % CODE_CHARS.length]
   return out
 }
 
-function pruneExpiredCodes (db) {
-  const now = Date.now()
-  for (const [code, entry] of Object.entries(db.codes)) {
-    if (!entry || entry.expiresAt <= now) delete db.codes[code]
-  }
+function hashPassword (password, salt) {
+  return crypto.scryptSync(password, salt, 64).toString('hex')
 }
 
-function upsertWebAccount (profile) {
-  const db = getAccountsDb()
-  const id = profile.id
-  if (!id) return null
+function createPasswordRecord (password) {
+  const salt = crypto.randomBytes(16).toString('hex')
+  return `scrypt:${salt}:${hashPassword(password, salt)}`
+}
 
-  const existing = db.accounts[id] || {}
+function verifyPassword (password, stored) {
+  if (!stored || !password) return false
+  const parts = stored.split(':')
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false
+  return hashPassword(password, parts[1]) === parts[2]
+}
+
+function normalizeUsername (u) {
+  return String(u || '').trim().toLowerCase()
+}
+
+function findByUsername (db, username) {
+  const key = normalizeUsername(username)
+  for (const acc of Object.values(db.accounts)) {
+    if (normalizeUsername(acc.username) === key) return acc
+  }
+  return null
+}
+
+function findByEmail (db, email) {
+  const key = String(email || '').trim().toLowerCase()
+  for (const acc of Object.values(db.accounts)) {
+    if (acc.email && acc.email.toLowerCase() === key) return acc
+  }
+  return null
+}
+
+function createWebAccount ({ username, email, password }) {
+  const db = getDb()
+  const uname = String(username || '').trim()
+  const mail = String(email || '').trim().toLowerCase()
+
+  if (uname.length < 3 || uname.length > 24) return { ok: false, error: 'invalid_username' }
+  if (!/^[a-zA-Z0-9_]+$/.test(uname)) return { ok: false, error: 'invalid_username' }
+  if (!mail.includes('@')) return { ok: false, error: 'invalid_email' }
+  if (!password || password.length < 8) return { ok: false, error: 'weak_password' }
+  if (findByUsername(db, uname)) return { ok: false, error: 'username_taken' }
+  if (findByEmail(db, mail)) return { ok: false, error: 'email_taken' }
+
+  const id = crypto.randomUUID()
   db.accounts[id] = {
     id,
-    displayName: profile.displayName || existing.displayName || 'Player',
-    email: profile.email || existing.email || null,
-    xuid: profile.xuid || existing.xuid || null,
-    mcUuid: profile.mcUuid || existing.mcUuid || null,
-    minecraft: existing.minecraft || null,
-    createdAt: existing.createdAt || Date.now(),
+    username: uname,
+    email: mail,
+    passwordHash: createPasswordRecord(password),
+    serverMode: null,
+    minecraft: null,
+    microsoft: null,
+    linkArmed: null,
+    createdAt: Date.now(),
     lastLoginAt: Date.now()
   }
-  saveAccountsDb(db)
-  return db.accounts[id]
+  saveDb(db)
+  return { ok: true, account: publicAccount(db.accounts[id]) }
+}
+
+function authenticateWebUser (login, password) {
+  const db = getDb()
+  const key = String(login || '').trim()
+  let acc = key.includes('@') ? findByEmail(db, key) : findByUsername(db, key)
+  if (!acc || !verifyPassword(password, acc.passwordHash)) {
+    return { ok: false, error: 'invalid_credentials' }
+  }
+  acc.lastLoginAt = Date.now()
+  db.accounts[acc.id] = acc
+  saveDb(db)
+  return { ok: true, account: publicAccount(acc) }
+}
+
+function publicAccount (acc) {
+  if (!acc) return null
+  return {
+    id: acc.id,
+    username: acc.username,
+    email: acc.email,
+    serverMode: acc.serverMode,
+    minecraft: acc.minecraft ? {
+      name: acc.minecraft.name,
+      linkedAt: acc.minecraft.linkedAt
+    } : null,
+    microsoft: acc.microsoft ? {
+      displayName: acc.microsoft.displayName,
+      linkedAt: acc.microsoft.linkedAt
+    } : null,
+    linkArmed: acc.linkArmed ? {
+      code: acc.linkArmed.code,
+      gamertag: acc.linkArmed.gamertag,
+      expiresAt: acc.linkArmed.expiresAt
+    } : null
+  }
 }
 
 function getAccount (id) {
-  const db = getAccountsDb()
+  const db = getDb()
   return db.accounts[id] || null
 }
 
-function createLinkCode (accountId) {
-  const db = getLinkCodesDb()
-  pruneExpiredCodes(db)
+function getPublicAccount (id) {
+  return publicAccount(getAccount(id))
+}
 
-  for (const entry of Object.values(db.codes)) {
-    if (entry.accountId === accountId && entry.expiresAt > Date.now()) {
-      return { code: entry.code, expiresAt: entry.expiresAt }
+function setServerMode (accountId, mode) {
+  if (!SERVERS[mode]?.active) return { ok: false, error: 'invalid_server' }
+  const db = getDb()
+  const acc = db.accounts[accountId]
+  if (!acc) return { ok: false, error: 'not_found' }
+  acc.serverMode = mode
+  db.accounts[accountId] = acc
+  saveDb(db)
+  return { ok: true, account: publicAccount(acc), server: SERVERS[mode] }
+}
+
+function clearServerMode (accountId) {
+  const db = getDb()
+  const acc = db.accounts[accountId]
+  if (!acc) return { ok: false, error: 'not_found' }
+  if (acc.minecraft?.name) return { ok: false, error: 'minecraft_linked' }
+  acc.serverMode = null
+  acc.linkArmed = null
+  db.accounts[accountId] = acc
+  saveDb(db)
+  return { ok: true, account: publicAccount(acc) }
+}
+
+function armMinecraftLink (accountId, gamertag) {
+  const db = getDb()
+  const acc = db.accounts[accountId]
+  if (!acc) return { ok: false, error: 'not_found' }
+  if (!acc.serverMode) return { ok: false, error: 'no_server' }
+  if (acc.minecraft?.name) return { ok: false, error: 'already_linked' }
+
+  const tag = String(gamertag || '').trim()
+  if (tag.length < 2) return { ok: false, error: 'invalid_gamertag' }
+
+  const code = genLinkCode()
+  const expiresAt = Date.now() + ARM_TTL_MS
+  acc.linkArmed = { code, gamertag: tag, expiresAt, armedAt: Date.now() }
+  db.accounts[accountId] = acc
+  saveDb(db)
+
+  return {
+    ok: true,
+    code,
+    gamertag: tag,
+    expiresAt,
+    command: `/?link ${code}`,
+    server: SERVERS[acc.serverMode]
+  }
+}
+
+function clearExpiredArms (acc) {
+  if (acc.linkArmed && acc.linkArmed.expiresAt <= Date.now()) acc.linkArmed = null
+  return acc
+}
+
+function findArmedLinkForGamertag (name) {
+  const db = getDb()
+  const key = String(name || '').trim().toLowerCase()
+  if (!key) return null
+
+  for (const acc of Object.values(db.accounts)) {
+    clearExpiredArms(acc)
+    if (!acc.linkArmed) continue
+    if (acc.minecraft?.name) continue
+    if (acc.linkArmed.gamertag.toLowerCase() === key) {
+      return { account: acc, code: acc.linkArmed.code }
     }
   }
-
-  let code = genLinkCode()
-  while (db.codes[code]) code = genLinkCode()
-
-  const expiresAt = Date.now() + CODE_TTL_MS
-  db.codes[code] = { code, accountId, createdAt: Date.now(), expiresAt }
-  saveLinkCodesDb(db)
-  return { code, expiresAt }
+  return null
 }
 
 function consumeLinkCode (code, minecraftProfile) {
   const normalized = String(code || '').trim().toUpperCase()
   if (!normalized) return { ok: false, error: 'missing_code' }
 
-  const codesDb = getLinkCodesDb()
-  pruneExpiredCodes(codesDb)
-  const entry = codesDb.codes[normalized]
-  if (!entry) return { ok: false, error: 'invalid_code' }
-  if (entry.expiresAt <= Date.now()) {
-    delete codesDb.codes[normalized]
-    saveLinkCodesDb(codesDb)
-    return { ok: false, error: 'expired_code' }
+  const db = getDb()
+  let matched = null
+
+  for (const acc of Object.values(db.accounts)) {
+    clearExpiredArms(acc)
+    if (!acc.linkArmed) continue
+    if (acc.linkArmed.code !== normalized) continue
+    if (acc.linkArmed.expiresAt <= Date.now()) {
+      acc.linkArmed = null
+      continue
+    }
+    matched = acc
+    break
   }
 
-  const accountsDb = getAccountsDb()
-  const account = accountsDb.accounts[entry.accountId]
-  if (!account) {
-    delete codesDb.codes[normalized]
-    saveLinkCodesDb(codesDb)
-    return { ok: false, error: 'account_missing' }
-  }
+  if (!matched) return { ok: false, error: 'invalid_code' }
 
   const uuid = minecraftProfile.uuid || minecraftProfile.xuid || null
   const name = minecraftProfile.name || null
-  if (!uuid && !name) return { ok: false, error: 'no_profile' }
+  if (!name) return { ok: false, error: 'no_profile' }
 
-  for (const other of Object.values(accountsDb.accounts)) {
-    if (other.id === account.id) continue
-    if (other.minecraft?.uuid && uuid && other.minecraft.uuid === uuid) {
+  if (matched.linkArmed.gamertag.toLowerCase() !== name.toLowerCase()) {
+    return { ok: false, error: 'gamertag_mismatch' }
+  }
+
+  for (const other of Object.values(db.accounts)) {
+    if (other.id === matched.id) continue
+    if (other.minecraft?.uuid && uuid && other.minecraft.uuid === String(uuid)) {
+      return { ok: false, error: 'already_linked_other' }
+    }
+    if (other.minecraft?.name &&
+        other.minecraft.name.toLowerCase() === name.toLowerCase()) {
       return { ok: false, error: 'already_linked_other' }
     }
   }
 
-  account.minecraft = {
+  matched.minecraft = {
     uuid: uuid ? String(uuid) : null,
-    name: name ? String(name) : null,
+    name: String(name),
     linkedAt: Date.now()
   }
-  accountsDb.accounts[account.id] = account
-  delete codesDb.codes[normalized]
-  saveAccountsDb(accountsDb)
-  saveLinkCodesDb(codesDb)
+  matched.linkArmed = null
+  db.accounts[matched.id] = matched
+  saveDb(db)
 
-  return { ok: true, account }
+  return { ok: true, account: publicAccount(matched) }
 }
 
 function findAccountByMinecraft (uuid, name) {
-  const db = getAccountsDb()
-  for (const account of Object.values(db.accounts)) {
-    if (!account.minecraft) continue
-    if (uuid && account.minecraft.uuid && account.minecraft.uuid === String(uuid)) return account
-    if (name && account.minecraft.name &&
-        account.minecraft.name.toLowerCase() === String(name).toLowerCase()) {
-      return account
+  const db = getDb()
+  for (const acc of Object.values(db.accounts)) {
+    if (!acc.minecraft) continue
+    if (uuid && acc.minecraft.uuid && acc.minecraft.uuid === String(uuid)) return acc
+    if (name && acc.minecraft.name &&
+        acc.minecraft.name.toLowerCase() === String(name).toLowerCase()) {
+      return acc
     }
   }
   return null
 }
 
+function linkMicrosoftToAccount (accountId, msProfile) {
+  const db = getDb()
+  const acc = db.accounts[accountId]
+  if (!acc) return { ok: false, error: 'not_found' }
+  if (!acc.minecraft?.name) return { ok: false, error: 'minecraft_required' }
+
+  acc.microsoft = {
+    xuid: msProfile.xuid ? String(msProfile.xuid) : null,
+    displayName: msProfile.displayName || 'Player',
+    mcUuid: msProfile.mcUuid || null,
+    linkedAt: Date.now()
+  }
+  db.accounts[accountId] = acc
+  saveDb(db)
+  return { ok: true, account: publicAccount(acc) }
+}
+
+function getDashboardState (accountId) {
+  const acc = getAccount(accountId)
+  if (!acc) return null
+  clearExpiredArms(acc)
+  const pub = publicAccount(acc)
+  const server = acc.serverMode ? SERVERS[acc.serverMode] : null
+  let step = 'select_server'
+  if (acc.serverMode && !acc.minecraft?.name) step = 'link_minecraft'
+  else if (acc.minecraft?.name && !acc.microsoft?.displayName) step = 'link_microsoft'
+  else if (acc.minecraft?.name && acc.microsoft?.displayName) step = 'complete'
+  return { ...pub, server, step }
+}
+
 module.exports = {
   DATA_DIR,
-  upsertWebAccount,
+  SERVERS,
+  CODE_TTL_MS,
+  ARM_TTL_MS,
+  createWebAccount,
+  authenticateWebUser,
   getAccount,
-  createLinkCode,
+  getPublicAccount,
+  setServerMode,
+  clearServerMode,
+  armMinecraftLink,
+  findArmedLinkForGamertag,
   consumeLinkCode,
   findAccountByMinecraft,
-  CODE_TTL_MS
+  linkMicrosoftToAccount,
+  getDashboardState,
+  publicAccount
 }

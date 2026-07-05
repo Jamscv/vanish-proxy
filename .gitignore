@@ -6,7 +6,6 @@ Thumbs.db
 # Runtime / secrets (copy config.example.json → config.json on VPS)
 config.json
 data/accounts.json
-data/link-codes.json
 data/web-auth-cache/
 auth_tokens/
 player-configs/

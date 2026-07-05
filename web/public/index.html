@@ -3,70 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Paradox Network — Bedrock Proxy</title>
-  <meta name="description" content="Paradox Network — premium Lifeboat Bedrock proxy with modules, ESP, and Microsoft account linking.">
+  <meta name="description" content="Paradox Network — premium Bedrock proxy with linked accounts, module injection, and Lifeboat support.">
+  <title>Paradox Network</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <div class="bg-layer mesh"></div>
-  <div class="bg-layer grid-bg"></div>
-  <div class="bg-layer"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
-
-  <div id="site-nav"></div>
-
-  <div class="wrap">
-    <header class="hero">
-      <div class="reveal">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> Lifeboat 1.26.30</div>
-        <h1>The <span class="accent">Paradox</span> advantage</h1>
-        <p class="lead">
-          A precision-built Bedrock proxy for Lifeboat — combat modules, ore ESP,
-          custom HUD pack, and Microsoft-linked profiles. Connect once, dominate the round.
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="/connect">Connect now</a>
-          <a class="btn btn-ghost" href="/features">Explore features</a>
+  <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
+  <div class="bg bg-orb bg-orb-1"></div>
+  <div class="bg bg-orb bg-orb-2"></div>
+  <div class="bg bg-noise"></div>
+  <div class="shell">
+    <div id="nav-root"></div>
+    <main class="container">
+      <section class="hero fade-in">
+        <div>
+          <div class="hero-badge"><span class="hero-badge-dot"></span> Lifeboat mode live</div>
+          <h1>Bedrock proxy built for <span class="accent">serious players</span></h1>
+          <p class="lead">Create a Paradox account, select your server, link Minecraft and Microsoft — then connect with full module access. Commands use <span class="cmd-chip">/?</span> prefix.</p>
+          <div class="gap-1 mt-2">
+            <a class="btn btn-primary btn-lg" href="/register">Create account</a>
+            <a class="btn btn-secondary btn-lg" href="/features">Explore features</a>
+          </div>
+          <div class="hero-stats">
+            <div>
+              <div class="hero-stat-value">1.26.30</div>
+              <div class="hero-stat-label">Protocol</div>
+            </div>
+            <div>
+              <div class="hero-stat-value">/?</div>
+              <div class="hero-stat-label">Command prefix</div>
+            </div>
+            <div>
+              <div class="hero-stat-value">Multi</div>
+              <div class="hero-stat-label">Server ready</div>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div class="hero-visual reveal">
-        <div class="hero-logo-wrap">
-          <img class="hero-logo" src="/assets/paradox.png" alt="Paradox Network">
+        <div class="hero-visual">
+          <div class="hero-logo-wrap">
+            <img class="hero-logo" src="/assets/paradox.png" alt="Paradox Network">
+          </div>
         </div>
-      </div>
-    </header>
+      </section>
 
-    <section class="mt-2">
-      <div class="grid-3">
-        <a class="card card-hover feature reveal" href="/features" style="text-decoration:none;color:inherit;">
-          <div class="feature-icon">⚡</div>
-          <h3>Modules</h3>
-          <p>AutoMine, OreESP, fly, combat — tuned for Lifeboat protocol.</p>
-        </a>
-        <a class="card card-hover feature reveal" href="/connect" style="text-decoration:none;color:inherit;">
-          <div class="feature-icon">◎</div>
-          <h3>Connect</h3>
-          <p>Add the server, join through Paradox, play on Lifeboat seamlessly.</p>
-        </a>
-        <a class="card card-hover feature reveal" href="/link-account" style="text-decoration:none;color:inherit;">
-          <div class="feature-icon">⛓</div>
-          <h3>Link account</h3>
-          <p>Microsoft sign-in on web, <code>.link</code> in-game — one profile.</p>
-        </a>
+      <section class="grid-3 mt-2">
+        <div class="card card-interactive flow-card fade-in fade-in-delay-1">
+          <div class="flow-num">1</div>
+          <h3 class="flow-title">Website account</h3>
+          <p class="text-sm text-muted">Register with username, email, and password. Dashboard access requires a Paradox account — separate from Minecraft or Microsoft.</p>
+        </div>
+        <div class="card card-interactive flow-card fade-in fade-in-delay-2">
+          <div class="flow-num">2</div>
+          <h3 class="flow-title">Select Lifeboat</h3>
+          <p class="text-sm text-muted">Choose your server mode before linking. Multi-server architecture is built in — Lifeboat is available now, more networks coming.</p>
+        </div>
+        <div class="card card-interactive flow-card fade-in fade-in-delay-3">
+          <div class="flow-num">3</div>
+          <h3 class="flow-title">Link &amp; play</h3>
+          <p class="text-sm text-muted">Arm your link on the dashboard, join the proxy, get disconnected with a code, then run <span class="cmd-chip">/?link</span>. Microsoft links after.</p>
+        </div>
+      </section>
+    </main>
+    <footer class="container footer">
+      <span>© 2026 Paradox Network</span>
+      <div class="footer-links">
+        <a href="/connect">Connect</a>
+        <a href="https://paradoxnetwork.online">paradoxnetwork.online</a>
       </div>
-    </section>
-
-    <footer class="site-footer reveal">
-      <span>© Paradox Network</span>
-      <a href="https://paradoxnetwork.online">paradoxnetwork.online</a>
     </footer>
   </div>
-
   <script src="/assets/site.js"></script>
-  <script>ParadoxSite.initSite('home')</script>
+  <script>Site.initPage('home')</script>
 </body>
 </html>

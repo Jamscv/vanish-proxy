@@ -3,7 +3,7 @@
 const crypto = require('crypto')
 const path = require('path')
 const { Authflow, Titles } = require('prismarine-auth')
-const { upsertWebAccount, DATA_DIR } = require('../../core/account-store')
+const { linkMicrosoftToAccount, DATA_DIR } = require('../../core/account-store')
 
 const CACHE_DIR = path.join(DATA_DIR, 'web-auth-cache')
 const pending = new Map()
@@ -16,20 +16,20 @@ function prune () {
   }
 }
 
-function startDeviceAuth () {
+function startMicrosoftLink (accountId) {
   prune()
   const authId = crypto.randomBytes(12).toString('hex')
   const entry = {
     authId,
+    accountId,
     status: 'starting',
     deviceCode: null,
-    accountId: null,
     error: null,
     startedAt: Date.now()
   }
   pending.set(authId, entry)
 
-  const flow = new Authflow(`web-${authId}`, CACHE_DIR, {
+  const flow = new Authflow(`web-ms-${authId}`, CACHE_DIR, {
     authTitle: Titles.MinecraftNintendoSwitch,
     deviceType: 'Nintendo',
     flow: 'live'
@@ -51,16 +51,20 @@ function startDeviceAuth () {
       const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64').toString())
       const extra = payload.extraData || {}
 
-      const account = upsertWebAccount({
-        id: String(extra.XUID || extra.identity || authId),
+      const result = linkMicrosoftToAccount(accountId, {
+        xuid: extra.XUID,
         displayName: extra.displayName || 'Player',
-        email: null,
-        xuid: extra.XUID ? String(extra.XUID) : null,
         mcUuid: extra.identity || null
       })
 
-      entry.accountId = account.id
+      if (!result.ok) {
+        entry.status = 'error'
+        entry.error = result.error
+        return
+      }
+
       entry.status = 'complete'
+      entry.account = result.account
     } catch (e) {
       entry.status = 'error'
       entry.error = e.message || 'auth_failed'
@@ -70,27 +74,27 @@ function startDeviceAuth () {
   return authId
 }
 
-function getDeviceAuthStatus (authId) {
+function getMicrosoftLinkStatus (authId) {
   prune()
   const entry = pending.get(authId)
   if (!entry) return { status: 'missing' }
   return {
     status: entry.status,
     deviceCode: entry.deviceCode,
-    accountId: entry.accountId,
+    account: entry.account || null,
     error: entry.error
   }
 }
 
-function takeCompletedAuth (authId) {
+function takeCompletedMicrosoftLink (authId) {
   const entry = pending.get(authId)
-  if (!entry || entry.status !== 'complete' || !entry.accountId) return null
+  if (!entry || entry.status !== 'complete') return null
   pending.delete(authId)
-  return entry.accountId
+  return entry.account
 }
 
 module.exports = {
-  startDeviceAuth,
-  getDeviceAuthStatus,
-  takeCompletedAuth
+  startMicrosoftLink,
+  getMicrosoftLinkStatus,
+  takeCompletedMicrosoftLink
 }

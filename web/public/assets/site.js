@@ -1,86 +1,98 @@
-const NAV_PAGES = [
-  { href: '/', label: 'Home', id: 'home' },
-  { href: '/features', label: 'Features', id: 'features' },
-  { href: '/connect', label: 'Connect', id: 'connect' },
-  { href: '/link-account', label: 'Link Account', id: 'link-account' }
+const NAV = [
+  { href: '/', label: 'Home', id: 'home', hideSm: false },
+  { href: '/features', label: 'Features', id: 'features', hideSm: true },
+  { href: '/connect', label: 'Connect', id: 'connect', hideSm: true }
 ]
 
-function renderNav (activeId) {
-  const mount = document.getElementById('site-nav')
-  if (!mount) return
+function renderNav (activeId, mountId = 'nav-root') {
+  const el = document.getElementById(mountId)
+  if (!el) return
 
-  const links = NAV_PAGES.map(p =>
-    `<a class="nav-link${p.id === activeId ? ' active' : ''}" href="${p.href}">${p.label}</a>`
+  const links = NAV.map(n =>
+    `<a class="nav-link${n.hideSm ? ' hide-sm' : ''}${n.id === activeId ? ' active' : ''}" href="${n.href}">${n.label}</a>`
   ).join('')
 
-  mount.innerHTML = `
-    <nav class="site-nav">
+  el.innerHTML = `
+    <header class="nav">
       <a class="brand" href="/">
-        <img class="brand-logo" src="/assets/paradox.png" alt="Paradox Network" width="44" height="44">
-        <span class="brand-name">Paradox Network</span>
+        <img src="/assets/paradox.png" alt="" width="38" height="38">
+        <span>Paradox Network</span>
       </a>
       <div class="nav-links">
         ${links}
-        <span class="nav-actions" id="nav-auth-slot">
-          <a class="btn btn-primary btn-sm nav-cta" href="/login">Sign in</a>
-        </span>
+        <span class="nav-end" id="nav-auth"></span>
       </div>
-    </nav>
+    </header>
   `
-
-  refreshAuthNav()
+  refreshNavAuth()
 }
 
-async function refreshAuthNav () {
-  const slot = document.getElementById('nav-auth-slot')
+async function refreshNavAuth () {
+  const slot = document.getElementById('nav-auth')
   if (!slot) return
   try {
     const res = await fetch('/api/me')
     const data = await res.json()
     if (data.authenticated) {
+      const dest = data.serverMode ? '/dashboard' : '/servers'
       slot.innerHTML = `
-        <a class="btn btn-ghost btn-sm" href="/dashboard">${data.account.displayName}</a>
+        <a class="btn btn-ghost btn-sm" href="${dest}">@${data.username}</a>
+      `
+    } else {
+      slot.innerHTML = `
+        <a class="btn btn-ghost btn-sm" href="/login">Log in</a>
+        <a class="btn btn-primary btn-sm" href="/register">Sign up</a>
       `
     }
-  } catch (e) { /* offline */ }
-}
-
-function initReveals () {
-  const els = document.querySelectorAll('.reveal')
-  if (!els.length) return
-
-  const io = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible')
-        io.unobserve(entry.target)
-      }
-    }
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' })
-
-  els.forEach((el, i) => {
-    el.style.transitionDelay = `${Math.min(i * 0.08, 0.48)}s`
-    io.observe(el)
-  })
-}
-
-function showToast (msg) {
-  let el = document.getElementById('toast')
-  if (!el) {
-    el = document.createElement('div')
-    el.id = 'toast'
-    el.className = 'toast'
-    document.body.appendChild(el)
+  } catch (e) {
+    slot.innerHTML = `<a class="btn btn-primary btn-sm" href="/login">Log in</a>`
   }
-  el.textContent = msg
-  el.classList.add('show')
-  setTimeout(() => el.classList.remove('show'), 3200)
 }
 
-function initSite (pageId) {
+async function requireAuth (redirect) {
+  const next = redirect || `${location.pathname}${location.search}`
+  const res = await fetch('/api/me')
+  const data = await res.json()
+  if (!data.authenticated) {
+    location.href = `/login?next=${encodeURIComponent(next)}`
+    return null
+  }
+  return data
+}
+
+function getNextParam () {
+  const p = new URLSearchParams(location.search).get('next')
+  if (!p || !p.startsWith('/') || p.startsWith('//')) return null
+  return p
+}
+
+function toast (msg) {
+  let t = document.getElementById('toast')
+  if (!t) {
+    t = document.createElement('div')
+    t.id = 'toast'
+    t.className = 'toast'
+    document.body.appendChild(t)
+  }
+  t.textContent = msg
+  t.classList.add('show')
+  clearTimeout(toast._timer)
+  toast._timer = setTimeout(() => t.classList.remove('show'), 3200)
+}
+
+async function copyText (text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast('Copied to clipboard')
+    return true
+  } catch (e) {
+    toast('Could not copy')
+    return false
+  }
+}
+
+function initPage (pageId) {
   renderNav(pageId)
-  initReveals()
-  document.body.classList.add('page-enter')
 }
 
-window.ParadoxSite = { initSite, showToast, refreshAuthNav }
+window.Site = { initPage, requireAuth, refreshNavAuth, toast, copyText, getNextParam }

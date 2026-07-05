@@ -7,80 +7,57 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <div class="bg-layer mesh"></div>
-  <div class="bg-layer grid-bg"></div>
-  <div class="bg-layer"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
+  <div class="bg bg-noise"></div>
+  <div class="shell">
+    <div id="nav-root"></div>
+    <main class="container">
+      <header class="page-head fade-in">
+        <p class="label">Lifeboat mode</p>
+        <h1>How to connect</h1>
+        <p class="lead">You need a Paradox website account and Lifeboat selected as your server mode before linking in-game.</p>
+      </header>
 
-  <div id="site-nav"></div>
+      <div class="card card-glow fade-in text-center mb-2">
+        <p class="label">Server address</p>
+        <div class="code-box" style="font-size:1.15rem;letter-spacing:0.04em;">play.paradoxnetwork.online:19132</div>
+        <p class="text-sm" style="color:var(--dim);">Protocol 1.26.30 · Commands: <span class="cmd-chip">/?help</span></p>
+      </div>
 
-  <div class="wrap">
-    <header class="reveal" style="padding-top:2.5rem;">
-      <div class="eyebrow"><span class="eyebrow-dot"></span> Bedrock edition</div>
-      <h1 class="page-title">Connect to <span class="accent">Paradox</span></h1>
-      <p class="page-sub">Add the server in Minecraft Bedrock. Paradox handles auth and forwards you to Lifeboat.</p>
-    </header>
-
-    <div class="card reveal text-center mb-2">
-      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.5rem;">Server address</p>
-      <div class="connect-box" style="font-size:1.1rem;margin:0 auto;max-width:400px;">play.paradoxnetwork.online</div>
-      <p style="color:var(--muted);font-size:0.88rem;margin-top:0.75rem;">Port <strong style="color:var(--blue-bright)">19132</strong> · Protocol <strong style="color:var(--blue-bright)">1.26.30</strong></p>
-    </div>
-
-    <div class="grid-2 mb-2">
-      <div class="card card-hover reveal step-card">
-        <div class="step-num">1</div>
-        <div>
-          <h3>Open Servers</h3>
-          <p style="color:var(--muted);font-size:0.92rem;">Minecraft → Play → Servers → Add Server</p>
+      <div class="grid-2 fade-in">
+        <div class="card">
+          <div class="flow-num">1</div>
+          <h3 class="flow-title">Create account</h3>
+          <p class="text-sm text-muted"><a href="/register" style="color:var(--blue-soft);text-decoration:none;">Register</a> on the website with username, email, and password.</p>
+        </div>
+        <div class="card">
+          <div class="flow-num">2</div>
+          <h3 class="flow-title">Select Lifeboat</h3>
+          <p class="text-sm text-muted">Pick Lifeboat on the <a href="/servers" style="color:var(--blue-soft);text-decoration:none;">server page</a> before linking.</p>
+        </div>
+        <div class="card">
+          <div class="flow-num">3</div>
+          <h3 class="flow-title">Link Minecraft</h3>
+          <p class="text-sm text-muted">Dashboard → arm link → join proxy → get disconnected → run <span class="cmd-chip">/?link &lt;code&gt;</span></p>
+        </div>
+        <div class="card">
+          <div class="flow-num">4</div>
+          <h3 class="flow-title">Link Microsoft</h3>
+          <p class="text-sm text-muted">After Minecraft links, the Microsoft button appears on your dashboard.</p>
         </div>
       </div>
-      <div class="card card-hover reveal step-card">
-        <div class="step-num">2</div>
-        <div>
-          <h3>Enter details</h3>
-          <p style="color:var(--muted);font-size:0.92rem;">Name: <strong>Paradox Network</strong><br>Address: <strong>play.paradoxnetwork.online</strong><br>Port: <strong>19132</strong></p>
-        </div>
-      </div>
-      <div class="card card-hover reveal step-card">
-        <div class="step-num">3</div>
-        <div>
-          <h3>Sign in with Microsoft</h3>
-          <p style="color:var(--muted);font-size:0.92rem;">First connect may ask you to visit <strong>microsoft.com/link</strong> — same as vanilla Minecraft.</p>
-        </div>
-      </div>
-      <div class="card card-hover reveal step-card">
-        <div class="step-num">4</div>
-        <div>
-          <h3>Enable modules</h3>
-          <p style="color:var(--muted);font-size:0.92rem;">Run <code>?.disabler on</code> first, then toggle modules. Type <code>?help</code> for the full list.</p>
-        </div>
-      </div>
-    </div>
-
-    <section class="card reveal">
-      <h3 class="section-title">Requirements</h3>
-      <ul style="color:var(--muted);font-size:0.92rem;padding-left:1.25rem;line-height:2;">
-        <li>Minecraft Bedrock <strong style="color:var(--text)">1.26.30</strong></li>
-        <li>Valid Microsoft / Xbox account (Lifeboat premium)</li>
-        <li>Optional: link web profile at <a href="/link-account" style="color:var(--blue-bright)">Link Account</a></li>
-      </ul>
-      <div class="hero-cta mt-1">
-        <a class="btn btn-primary" href="/link-account">Link your account</a>
-        <a class="btn btn-ghost" href="/features">View features</a>
-      </div>
-    </section>
-
-    <footer class="site-footer reveal">
-      <span>© Paradox Network</span>
-      <a href="/">Home</a>
+    </main>
+    <footer class="container footer">
+      <span>© 2026 Paradox Network</span>
+      <div class="footer-links"><a href="/dashboard">Dashboard</a><a href="/">Home</a></div>
     </footer>
   </div>
-
   <script src="/assets/site.js"></script>
-  <script>ParadoxSite.initSite('connect')</script>
+  <script>Site.initPage('connect')</script>
 </body>
 </html>

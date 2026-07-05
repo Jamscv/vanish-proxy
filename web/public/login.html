@@ -3,56 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign in — Paradox Network</title>
+  <title>Log in — Paradox Network</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <div class="bg-layer mesh"></div>
-  <div class="bg-layer grid-bg"></div>
-  <div class="bg-layer"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
-
-  <div id="site-nav"></div>
-
-  <div class="wrap narrow">
-    <div class="card reveal text-center" style="margin-top:2rem;">
-      <img src="/assets/paradox.png" alt="Paradox" width="56" height="56" style="margin-bottom:1rem;filter:drop-shadow(0 0 18px rgba(59,130,246,0.45));">
-      <h1 class="page-title" style="font-size:1.65rem;">Sign in with Microsoft</h1>
-      <p style="color:var(--muted);font-size:0.92rem;margin-bottom:1.5rem;">
-        Visit <strong style="color:var(--blue-bright)">microsoft.com/link</strong> and enter the code below.
-      </p>
-
-      <div id="loading">
-        <div class="spinner"></div>
-        <p style="color:var(--muted);font-size:0.88rem;">Generating code…</p>
+  <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
+  <div class="bg bg-noise"></div>
+  <div class="shell">
+    <div id="nav-root"></div>
+    <main class="container-narrow auth-wrap">
+      <div class="card card-glow auth-card fade-in">
+        <div class="text-center mb-2">
+          <img src="/assets/paradox.png" alt="" width="52" height="52" style="margin-bottom:0.85rem;">
+          <h1 style="font-size:1.6rem;">Welcome back</h1>
+          <p class="text-sm text-muted" style="margin-top:0.4rem;">Sign in to your Paradox account</p>
+        </div>
+        <form id="login-form">
+          <div class="field">
+            <label class="label" for="login">Username or email</label>
+            <input class="input" id="login" name="login" required autocomplete="username" placeholder="Username or email">
+          </div>
+          <div class="field">
+            <label class="label" for="password">Password</label>
+            <input class="input" id="password" name="password" type="password" required autocomplete="current-password" placeholder="Password">
+          </div>
+          <p class="form-error" id="form-error"></p>
+          <button class="btn btn-primary btn-block btn-lg mt-1" type="submit">Log in</button>
+        </form>
+        <p class="text-center mt-2 text-sm text-muted">
+          No account? <a href="/register" style="color:var(--blue-soft);text-decoration:none;font-weight:500;">Create one</a>
+        </p>
       </div>
-
-      <div id="code-panel" class="hidden">
-        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.35rem;">Your code</p>
-        <div class="code-display" id="user-code">------</div>
-        <a class="btn btn-ms" id="open-link" href="https://microsoft.com/link" target="_blank" rel="noopener" style="margin:0 auto;">
-          <svg viewBox="0 0 23 23" fill="none"><rect width="10" height="10" fill="#f25022"/><rect x="12" width="10" height="10" fill="#7fba00"/><rect y="12" width="10" height="10" fill="#00a4ef"/><rect x="12" y="12" width="10" height="10" fill="#ffb900"/></svg>
-          Open microsoft.com/link
-        </a>
-        <p style="color:var(--muted);font-size:0.85rem;margin-top:1.25rem;" id="wait-text">Waiting for sign-in…</p>
-      </div>
-
-      <div id="error-panel" class="hidden">
-        <p style="color:#f87171;margin-bottom:1rem;" id="error-text">Something went wrong.</p>
-        <button class="btn btn-primary" type="button" id="btn-retry">Try again</button>
-      </div>
-    </div>
-
-    <p class="text-center reveal" style="color:var(--muted);font-size:0.85rem;margin-top:1.5rem;">
-      <a href="/link-account" style="color:var(--blue-bright);text-decoration:none;">How account linking works →</a>
-    </p>
+    </main>
   </div>
-
   <script src="/assets/site.js"></script>
-  <script src="/assets/login.js"></script>
-  <script>ParadoxSite.initSite('login')</script>
+  <script src="/assets/auth.js"></script>
+  <script>Site.initPage('login')</script>
 </body>
 </html>

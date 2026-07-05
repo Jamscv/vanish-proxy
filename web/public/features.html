@@ -7,80 +7,57 @@
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-  <div class="bg-layer mesh"></div>
-  <div class="bg-layer grid-bg"></div>
-  <div class="bg-layer"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
-
-  <div id="site-nav"></div>
-
-  <div class="wrap">
-    <header class="reveal" style="padding-top:2.5rem;">
-      <div class="eyebrow"><span class="eyebrow-dot"></span> Module suite</div>
-      <h1 class="page-title">Everything under <span class="accent">one proxy</span></h1>
-      <p class="page-sub">Paradox sits between your client and Lifeboat — injecting packs, routing packets, and running modules server-side.</p>
-    </header>
-
-    <section class="grid-2 mb-2">
-      <div class="card card-hover reveal">
-        <div class="feature-icon">⛏</div>
-        <h3>Mining &amp; ESP</h3>
-        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Automated ore farming and visual overlays baked into the resource pack.</p>
-        <span class="module-tag">AutoMine</span>
-        <span class="module-tag">OreESP</span>
-        <span class="module-tag">StorageESP</span>
+  <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
+  <div class="bg bg-noise"></div>
+  <div class="shell">
+    <div id="nav-root"></div>
+    <main class="container">
+      <header class="page-head fade-in">
+        <p class="label">Module suite</p>
+        <h1>Proxy features</h1>
+        <p class="lead">All commands use the <span class="cmd-chip">/?</span> prefix. On Lifeboat, run <span class="cmd-chip">/?disabler on</span> before enabling modules.</p>
+      </header>
+      <div class="grid-2 fade-in">
+        <div class="card card-interactive">
+          <div class="feature-icon">⛏</div>
+          <p class="label">Mining</p>
+          <h3 style="margin-bottom:0.5rem;">AutoMine · OreESP · StorageESP</h3>
+          <p class="text-sm text-muted">Automated vein mining, ore glyph ESP, and storage overlays via injected resource pack.</p>
+        </div>
+        <div class="card card-interactive">
+          <div class="feature-icon">⚔</div>
+          <p class="label">Combat</p>
+          <h3 style="margin-bottom:0.5rem;">KillAura · Aimbot · Tracers</h3>
+          <p class="text-sm text-muted">Entity tracking, aim assistance, and visual tracers tuned for Lifeboat PvP.</p>
+        </div>
+        <div class="card card-interactive">
+          <div class="feature-icon">✈</div>
+          <p class="label">Movement</p>
+          <h3 style="margin-bottom:0.5rem;">Fly · BlockTP · NoFall</h3>
+          <p class="text-sm text-muted">Tick-zero compatible flight and teleport with Lifeboat disabler integration.</p>
+        </div>
+        <div class="card card-interactive">
+          <div class="feature-icon">◈</div>
+          <p class="label">HUD</p>
+          <h3 style="margin-bottom:0.5rem;">Arraylist · Fullbright · Pack</h3>
+          <p class="text-sm text-muted">Custom HUD injection merged with Lifeboat packs — module list, ESP glyphs, dark overlay.</p>
+        </div>
       </div>
-      <div class="card card-hover reveal">
-        <div class="feature-icon">⚔</div>
-        <h3>Combat</h3>
-        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Aim assistance, reach, and entity tracking optimized for Lifeboat PvP.</p>
-        <span class="module-tag">KillAura</span>
-        <span class="module-tag">Aimbot</span>
-        <span class="module-tag">Tracers</span>
-        <span class="module-tag">InfiniteReach</span>
+      <div class="text-center mt-2 fade-in">
+        <a class="btn btn-primary btn-lg" href="/register">Get started</a>
       </div>
-      <div class="card card-hover reveal">
-        <div class="feature-icon">✈</div>
-        <h3>Movement</h3>
-        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Flight, teleport, and anti-kick systems with tick-zero Lifeboat compatibility.</p>
-        <span class="module-tag">Fly</span>
-        <span class="module-tag">CreativeFly</span>
-        <span class="module-tag">BlockTP</span>
-        <span class="module-tag">NoFall</span>
-      </div>
-      <div class="card card-hover reveal">
-        <div class="feature-icon">◈</div>
-        <h3>HUD &amp; pack</h3>
-        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.75rem;">Injected resource pack with arraylist, ESP glyphs, and a polished dark overlay.</p>
-        <span class="module-tag">Arraylist</span>
-        <span class="module-tag">Fullbright</span>
-        <span class="module-tag">Pack inject</span>
-      </div>
-    </section>
-
-    <section class="card reveal">
-      <h3 class="section-title">How it works</h3>
-      <p style="color:var(--muted);font-size:0.95rem;line-height:1.75;">
-        Your Bedrock client connects to <strong style="color:var(--text)">Paradox Network</strong> instead of Lifeboat directly.
-        The proxy authenticates with Microsoft, forwards you to <code>play.lbsg.net</code>, and layers modules on every packet.
-        Commands use the <code>?</code> prefix — toggle features in-game without restarting.
-      </p>
-      <div class="hero-cta mt-1">
-        <a class="btn btn-primary" href="/connect">Set up connection</a>
-        <a class="btn btn-ghost" href="/login">Sign in</a>
-      </div>
-    </section>
-
-    <footer class="site-footer reveal">
-      <span>© Paradox Network</span>
-      <a href="/">Home</a>
+    </main>
+    <footer class="container footer">
+      <span>© 2026 Paradox Network</span>
+      <div class="footer-links"><a href="/">Home</a><a href="/connect">Connect</a></div>
     </footer>
   </div>
-
   <script src="/assets/site.js"></script>
-  <script>ParadoxSite.initSite('features')</script>
+  <script>Site.initPage('features')</script>
 </body>
 </html>

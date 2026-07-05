@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Select server — Paradox Network</title>
+  <link rel="icon" href="/assets/paradox.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="bg bg-gradient"></div>
+  <div class="bg bg-grid"></div>
+  <div class="bg bg-noise"></div>
+  <div class="shell">
+    <div id="nav-root"></div>
+    <main class="container">
+      <header class="page-head fade-in">
+        <p class="label">Server mode</p>
+        <h1>Where are you playing?</h1>
+        <p class="lead">Select a server before accessing your dashboard. Paradox supports multiple destinations — Lifeboat is live now.</p>
+      </header>
+
+      <div id="server-grid" style="margin-bottom:2rem;"></div>
+
+      <div class="text-center fade-in">
+        <button class="btn btn-primary btn-lg" id="btn-continue" type="button" disabled>
+          Continue to dashboard
+        </button>
+        <p class="text-sm text-muted mt-1" id="select-hint">Select Lifeboat to continue</p>
+      </div>
+    </main>
+  </div>
+  <script src="/assets/site.js"></script>
+  <script src="/assets/servers.js"></script>
+  <script>Site.initPage('servers')</script>
+</body>
+</html>
