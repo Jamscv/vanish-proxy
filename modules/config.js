@@ -11,7 +11,7 @@ try { fs.mkdirSync(CONFIG_DIR, { recursive: true }) } catch (_) {}
 
 const KEYS = [
   '_arraylistEnabled',
-  '_amEnabled', '_amFilter', '_amMinVein', '_amPickupEnabled', '_lifeboatModeEnabled',
+  '_amEnabled', '_amTypes', '_amMinVein', '_amFilter', '_amPickupEnabled', '_lifeboatModeEnabled',
   '_joinMessageEnabled',
   '_aimbotEnabled', '_aimbotRange', '_aimbotSmooth',
   '_flyEnabled', '_flySpeed',

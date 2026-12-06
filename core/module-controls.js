@@ -8,7 +8,10 @@ const controls = Object.freeze({
   aimbot: { kind: 'switch', flag: '_aimbotEnabled', command: 'aimbot', settings: [number('range', '_aimbotRange', 1, 32), number('smooth', '_aimbotSmooth', 1, 180)] },
   killaura: { kind: 'switch', flag: '_kaEnabled', command: 'killaura', settings: [number('range', '_kaRange', 3, 10, 0.5), number('cps', '_kaCps', 1, 20)] },
   fullbright: { kind: 'switch', flag: '_fbEnabled', command: 'fullbright', settings: [] },
-  automine: { kind: 'switch', flag: '_amEnabled', command: 'automine', toggleArgs: true, settings: [] },
+  automine: { kind: 'switch', flag: '_amEnabled', command: 'automine', toggleArgs: true, settings: [
+    typeMap('automine', '_amTypes'),
+    number('minVein', '_amMinVein', 1, 64)
+  ] },
   lifeboatmode: { kind: 'switch', flag: '_lifeboatModeEnabled', command: 'lifeboatmode', toggleArgs: true, settings: [] },
   arraylist: { kind: 'switch', flag: '_arraylistEnabled', command: 'arraylist', toggleArgs: true, settings: [] },
   nofall: { kind: 'switch', flag: '_nofallEnabled', command: 'nofall', toggleArgs: true, settings: [] },
