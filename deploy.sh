@@ -41,8 +41,8 @@ test -d node_modules/bedrock-protocol || { echo "bedrock-protocol missing after 
 find node_modules/raknet-native -name 'node-raknet.node' | grep -q . || { echo "raknet-native .node binary missing"; exit 1; }
 
 echo "[4/5] Building resource pack (if needed)..."
-if [ ! -f paradox_pack.zip ]; then
-  npm run build-pack || echo "  (pack build failed — add paradox_pack.zip manually)"
+if [ ! -f vanish-proxy-pack.zip ]; then
+  npm run build-pack || echo "  (pack build failed — add vanish-proxy-pack.zip manually)"
 fi
 
 echo "[5/5] Starting pm2..."

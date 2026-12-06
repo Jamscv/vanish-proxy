@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vanish Proxy · Relay</title>
+  <link rel="stylesheet" href="/assets/clickgui.css?v=22">
+  <link rel="stylesheet" href="/assets/proxy-control.css">
+</head>
+<body class="client-shell">
+  <div id="nav-root"></div>
+  <main class="client-main relay-control">
+    <header class="client-toolbar"><h1>Bedrock relay</h1><output id="relay-state">Control locked</output></header>
+    <form id="unlock" hidden>
+      <label>Local control key <input name="key" type="password" required autocomplete="off"></label>
+      <button type="submit">Unlock</button>
+      <p>Use the control key from the terminal running the local portal.</p>
+    </form>
+    <div id="relay-panel" hidden>
+      <form id="relay-settings">
+        <label>Remote host <input name="host" required></label>
+        <label>Remote UDP port <input name="remotePort" type="number" min="1" max="65535" required></label>
+        <label>Local UDP port <input name="localPort" type="number" min="1" max="65535" required></label>
+        <label>Minecraft version <select name="version" required></select></label>
+        <label class="relay-check"><input name="lan" type="checkbox"> Enable LAN access</label>
+        <label class="relay-check"><input name="offline" type="checkbox"> Destination uses offline mode</label>
+        <div class="relay-actions">
+          <button name="start" type="submit">Start</button>
+          <button name="stop" type="submit" formnovalidate>Stop</button>
+          <button name="restart" type="submit">Restart</button>
+        </div>
+      </form>
+      <dl>
+        <dt>Linked portal account</dt><dd id="relay-account">—</dd>
+        <dt>Player connections</dt><dd id="relay-players">0</dd>
+        <dt>Connection address (UDP)</dt>
+        <dd><select id="relay-address" aria-label="Connection address"></select> <button id="copy-address" type="button">Copy</button></dd>
+        <dt>Detected LAN interfaces</dt><dd id="relay-lan">—</dd>
+      </dl>
+      <h2>Relay log</h2>
+      <pre id="relay-log" role="log" aria-label="Relay log"></pre>
+    </div>
+    <p id="relay-feedback" role="status"></p>
+  </main>
+  <script src="/assets/icons.js?v=20"></script>
+  <script src="/assets/site.js?v=23"></script>
+  <script src="/assets/proxy-control.js?v=2"></script>
+</body>
+</html>

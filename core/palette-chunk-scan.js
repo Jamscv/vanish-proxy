@@ -1,7 +1,7 @@
 'use strict'
 
 /**
- * Lifeboat chunk ore scanner (ported from meteor-proxy.zip 1.26.21 automine).
+ * Lifeboat chunk ore scanner.
  *
  * - Runtime palettes: zigzag varint → block-palette.json OR live start_game palette
  * - NBT palettes: block name in compound is authoritative

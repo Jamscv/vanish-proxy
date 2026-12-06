@@ -16,7 +16,7 @@ module.exports = {
         try {
           player.queue('set_title', {
             type: 'title',
-            text: '§1§lParadox Network',
+            text: '§1§lVanish Proxy',
             fade_in_time: 10,
             stay_time: 50,
             fade_out_time: 15,
@@ -25,7 +25,7 @@ module.exports = {
             filtered_message: ''
           })
         } catch (_) {}
-        sendMessage(player, theme.heading('Welcome to Paradox Network'))
+        sendMessage(player, theme.heading('Welcome to Vanish Proxy'))
         sendMessage(player, `${theme.accent}Use ?help for commands`)
       }
     })

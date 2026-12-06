@@ -83,7 +83,7 @@ const SB_RAW = [
   'request_chunk_radius',
   'client_cache_status'
   // player_auth_input: only raw-forward item/inventory subtypes (see conditional below).
-  // Unconditional raw breaks fly/speed/disabler/killaura serverbound hooks.
+  // Unconditional raw breaks movement and combat serverbound hooks.
 ]
 
 const CB_RAW_JS = JSON.stringify(CB_RAW)

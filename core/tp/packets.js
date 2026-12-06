@@ -12,7 +12,7 @@ function buildAuthFromPlayer (player, base, position, tick, _onGround = true) {
   const pos = vec3(position)
   const patch = {
     position: pos,
-    tick: player._disablerEnabled ? 0 : tick,
+    tick,
     pitch: base?.pitch ?? 0,
     yaw: base?.yaw ?? 0,
     head_yaw: base?.head_yaw ?? base?.yaw ?? 0,
@@ -57,7 +57,7 @@ function applyAuthPin (params, dest, player) {
   const d = vec3(dest)
   applyAuthPatch(params, {
     position: d,
-    tick: player._disablerEnabled ? 0 : params.tick
+    tick: params.tick
   }, player)
   zeroMotion(params)
 }

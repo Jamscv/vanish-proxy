@@ -2,8 +2,8 @@ let selected = null
 
 const SERVER_META = {
   lifeboat: {
-    desc: 'The full Paradox experience — every combat, mining, and movement module tuned for Lifeboat PvP and survival.',
-    features: ['KillAura', 'AutoMine', 'Fly', 'OreESP', 'Disabler', '20+ modules']
+    desc: 'The full Vanish Proxy experience — every combat, mining, and movement module tuned for Lifeboat PvP and survival.',
+    features: ['KillAura', 'Fly', 'OreESP', '20+ modules']
   }
 }
 

@@ -60,7 +60,6 @@ function pauseMovementPhases (player) {
   player._enemyTpLandGuardUntil = 0
   player._enemyTpBlockCorrectionUntil = 0
   player._csStealing = false
-  player._disablerWasFlying = false
   player._containerBurstUntil = 0
   player._chestTpGraceUntil = 0
   player._chestTpLandGuardUntil = 0
@@ -100,21 +99,6 @@ function pauseMovementPhases (player) {
 
   pauseScanFlight(player)
 
-  if (player._amPhase && player._amPhase !== 'idle') {
-    try {
-      const { pauseAutomine } = require('../modules/automine')
-      pauseAutomine(player)
-    } catch (_) {
-      try {
-        const { pauseAutomine } = require('./automine/orchestrator')
-        pauseAutomine(player)
-      } catch (__) {
-        player._amPhase = 'idle'
-        player._amTpBusy = false
-      }
-    }
-  }
-
   try {
     const { finishVisitOff } = require('./visit-frame')
     finishVisitOff(player)
@@ -125,8 +109,6 @@ function clearStalePositions (player) {
   player._kaPos = null
   player._killauraPos = null
   player._lastRealPos = null
-  player._amPos = null
-  player._amMineAnchor = null
   player._lastPosition = null
   if (player._kaLastAuth) {
     player._kaLastAuth = { ...player._kaLastAuth, position: undefined }
@@ -155,7 +137,6 @@ function seedPositionsFromRespawn (player, params) {
   player._kaPos = { ...pos }
   player._killauraPos = { ...pos }
   player._lastRealPos = { ...pos }
-  player._amPos = { ...pos }
   player._lastPosition = { ...pos }
   player._lastPos = { ...pos }
   if (player._kaLastAuth) {
@@ -192,17 +173,6 @@ function onPlayerRespawn (player, params) {
   resumeKillauraAfterRespawn(player)
   restoreCombatAfterRespawn(player)
 
-  if (player._automineEnabled) {
-    try {
-      const { resumeAutomineAfterRespawn } = require('../modules/automine')
-      resumeAutomineAfterRespawn(player)
-    } catch (_) {
-      try {
-        const { resumeAutomineAfterRespawn } = require('./automine/orchestrator')
-        resumeAutomineAfterRespawn(player)
-      } catch (__) {}
-    }
-  }
 }
 
 /** Respawn + player_spawn — deduped so KillAura/combat resume once per death. */

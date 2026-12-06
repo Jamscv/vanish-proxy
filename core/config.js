@@ -8,7 +8,7 @@ const DEFAULTS = {
     version: '1.26.30',
     host: '0.0.0.0',
     port: 19132,
-    motd: '§1§lParadox Network',
+    motd: '§1§lVanish Proxy',
     levelName: '§1§lParadox §8| §fproxy',
     maxPlayers: 100
   },
@@ -18,7 +18,7 @@ const DEFAULTS = {
     offline: false
   },
   theme: {
-    brand: 'Paradox Network',
+    brand: 'Vanish Proxy',
     primary: '#8A2BE2',
     secondary: '#4F7CFF',
     glow: '#B388FF',

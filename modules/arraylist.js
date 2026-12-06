@@ -25,7 +25,6 @@ const MODULE_FLAGS = [
   ['_modAlertsEnabled', 'ModAlerts'],
   ['_tracersEnabled',   'Tracers'],
   ['_tpmineEnabled',    'TpMine'],
-  ['_automineEnabled',  'AutoMine'],
   ['_joinAlertEnabled', 'JoinAlerts'],
   ['_playerCoordsPhase', 'PlayerCoords'],
   ['_infinitereachEnabled', 'InfReach'],
@@ -66,10 +65,6 @@ function configInterval (config) {
 
 function buildHUD (player) {
   const active = []
-
-  if (player._disablerEnabled !== false) {
-    active.push('LifeboatMode')
-  }
 
   for (const [flag, label] of MODULE_FLAGS) {
     const val = player[flag]

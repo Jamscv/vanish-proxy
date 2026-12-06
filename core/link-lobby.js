@@ -10,7 +10,7 @@ function sendLobbyTitle (player, hint) {
     if (hint) {
       player.queue('set_title', {
         type: 'title',
-        text: '§1Paradox Network',
+        text: '§1Vanish Proxy',
         fade_in_time: 5,
         stay_time: 160,
         fade_out_time: 10,
@@ -31,7 +31,7 @@ function sendLobbyTitle (player, hint) {
     } else {
       player.queue('set_title', {
         type: 'title',
-        text: '§1Paradox Network',
+        text: '§1Vanish Proxy',
         fade_in_time: 5,
         stay_time: 120,
         fade_out_time: 10,
@@ -41,7 +41,7 @@ function sendLobbyTitle (player, hint) {
       })
       player.queue('set_title', {
         type: 'subtitle',
-        text: `§7Sign up at §fparadoxnetwork.online§7 then §f/?${prefix}link <code>`,
+        text: `§7Open the local Vanish Proxy dashboard, then §f/?${prefix}link <code>`,
         fade_in_time: 5,
         stay_time: 120,
         fade_out_time: 10,
@@ -57,7 +57,7 @@ function sendLobbySpawn (player, config) {
   const runtimeId = BigInt(Math.floor(Math.random() * 0x7ffffff) + 1)
   const entityId = runtimeId
   const version = config.get('proxy.version', '1.26.30')
-  const levelName = config.get('proxy.levelName', '§1§lParadox §8| §7Link Account')
+  const levelName = config.get('proxy.levelName', '§1§lVanish Proxy §8| §7Link Account')
   const prefix = theme.prefix || '?'
   const hint = getArmedLinkReminder(player)
 
@@ -127,7 +127,7 @@ function sendLobbySpawn (player, config) {
       scenario_id: '',
       owner_identifier: '',
       level_id: levelName,
-      world_name: 'Paradox Link Lobby',
+      world_name: 'Vanish Proxy Link Lobby',
       premium_world_template_id: '00000000-0000-0000-0000-000000000000',
       is_trial: false,
       rewind_history_size: 0,
@@ -177,7 +177,7 @@ function sendLobbySpawn (player, config) {
     player.queue('available_commands', {
       command_data: [{
         name: `${prefix}link`,
-        description: `${theme.primary}Link your Paradox account`,
+        description: `${theme.primary}Link your Vanish Proxy account`,
         flags: 0,
         permission_level: 'any',
         alias: -1,
@@ -208,7 +208,7 @@ function sendLobbySpawn (player, config) {
             `§8Modules unlock after you reconnect`)
         } else {
           sendSystemChat(player,
-            `${theme.line('Link', '§7arm your gamertag at §fparadoxnetwork.online')}\n` +
+            `${theme.line('Link', '§7arm your gamertag in the local Vanish Proxy dashboard')}\n` +
             `§7then run §f/?${prefix}link <code>`)
         }
       } catch (e) {}
@@ -229,9 +229,9 @@ function startLinkLobby (player, config) {
     if (!ok) {
       const name = player.profile?.name || 'Player'
       player.disconnect(
-        '§1Paradox Network §8— §7Account Required\n\n' +
+        '§1Vanish Proxy §8— §7Account Required\n\n' +
         `§7Hi §f${name}§7 — link your account first.\n\n` +
-        '§7Visit §fparadoxnetwork.online'
+        '§7Open the local Vanish Proxy dashboard.'
       )
     }
   }

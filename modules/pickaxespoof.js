@@ -95,7 +95,7 @@ function switchSlot(player, slot) {
   const hb = InvUtil.getHotbar(player)
   const item = hb[slot] || null
   const equipItem = InvUtil.buildEquipItem(item)
-  const rid = player._invUtilState?.rid || player._amRid || 1
+  const rid = player._invUtilState?.rid || player._runtimeId || 1
 
   const packets = [
     {

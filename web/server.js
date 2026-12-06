@@ -7,6 +7,7 @@ const session = require('express-session')
 const crypto = require('crypto')
 
 const { Config } = require('../core/config')
+const { ProxyManager } = require('../core/proxy-manager')
 const {
   createWebAccount,
   authenticateWebUser,
@@ -29,6 +30,7 @@ const BASE_URL = (webCfg.baseUrl || `http://localhost:${PORT}`).replace(/\/$/, '
 const PUBLIC_DIR = path.join(__dirname, 'public')
 
 const app = express()
+const proxyManager = new ProxyManager(config.file)
 app.set('trust proxy', 1)
 app.use(express.json())
 
@@ -93,11 +95,86 @@ function sendPage (res, file, boot = null) {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'paradox-web', version: 2 })
+  res.json({ ok: true, service: 'vanish-proxy-web', version: 2 })
 })
 
 app.get('/api/servers', (_req, res) => {
   res.json({ servers: Object.values(SERVERS) })
+})
+
+app.get('/api/proxy/link-status', requireAuth, (_req, res) => {
+  const { state, settings, addresses } = proxyManager.snapshot()
+  res.set('Cache-Control', 'no-store')
+  res.json({ state, version: settings.version, localhost: addresses.localhost, lan: settings.lan ? addresses.lan : [] })
+})
+
+app.get('/api/modules', (_req, res) => {
+  const { discoverModules } = require('../modules/loader')
+  res.json({ modules: discoverModules(), active: false })
+})
+
+const relayControl = express.Router()
+app.use('/api/proxy', relayControl)
+
+relayControl.use((req, res, next) => {
+  const control = app.get('localProxyControl')
+  if (!control || req.ip !== '127.0.0.1' || req.get('host') !== new URL(control.origin).host) {
+    return res.status(403).json({ error: 'local_control_only' })
+  }
+  if (req.method !== 'GET' && req.get('origin') !== control.origin) {
+    return res.status(403).json({ error: 'invalid_origin' })
+  }
+  res.set('Cache-Control', 'no-store')
+  next()
+})
+
+relayControl.post('/unlock', async (req, res) => {
+  const { key } = req.body || {}
+  const expected = app.get('localProxyControl').adminKey
+  const digest = value => crypto.createHash('sha256').update(value).digest()
+  if (typeof key !== 'string' || !crypto.timingSafeEqual(digest(key), digest(expected))) {
+    return res.status(401).json({ error: 'invalid_control_key' })
+  }
+  req.session.proxyAdmin = true
+  try {
+    await saveSession(req)
+    res.json({ ok: true })
+  } catch {
+    res.status(500).json({ error: 'session_write_failed' })
+  }
+})
+
+relayControl.use((req, res, next) => {
+  if (!req.session.proxyAdmin) return res.status(401).json({ error: 'control_locked' })
+  next()
+})
+
+relayControl.get('/status', (req, res) => {
+  const account = req.session.userId && getDashboardState(req.session.userId)
+  res.json({ ...proxyManager.snapshot(), account: account?.microsoft?.displayName || null })
+})
+
+relayControl.get('/events', (_req, res) => {
+  res.set({ 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })
+  const send = () => res.write(`data: ${JSON.stringify(proxyManager.snapshot())}\n\n`)
+  proxyManager.on('update', send)
+  const heartbeat = setInterval(() => res.write(': keepalive\n\n'), 15000)
+  res.on('close', () => {
+    clearInterval(heartbeat)
+    proxyManager.off('update', send)
+  })
+  send()
+})
+
+relayControl.post('/:action', async (req, res) => {
+  const { action } = req.params
+  if (!['start', 'stop', 'restart'].includes(action)) return res.sendStatus(404)
+  try {
+    await proxyManager.command(action, req.body)
+    res.status(202).json(proxyManager.snapshot())
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'control_failed' })
+  }
 })
 
 app.post('/api/auth/register', async (req, res) => {
@@ -177,10 +254,6 @@ app.post('/api/minecraft/redeem', requireAuth, (req, res) => {
 })
 
 app.post('/api/microsoft/start', requireAuth, (req, res) => {
-  const state = getDashboardState(req.session.userId)
-  if (!state || state.step !== 'link_microsoft') {
-    return res.status(400).json({ error: 'minecraft_required' })
-  }
   try {
     const authId = startMicrosoftLink(req.session.userId)
     res.json({ authId })
@@ -189,14 +262,21 @@ app.post('/api/microsoft/start', requireAuth, (req, res) => {
   }
 })
 
+app.delete('/api/microsoft/account', requireAuth, (req, res) => {
+  const { removeMicrosoftAccount } = require('../core/account-store')
+  const result = removeMicrosoftAccount(req.session.userId)
+  if (!result.ok) return res.status(400).json({ error: result.error })
+  res.json({ ok: true })
+})
+
 app.get('/api/microsoft/status/:authId', requireAuth, (req, res) => {
-  res.json(getMicrosoftLinkStatus(req.params.authId))
+  res.json(getMicrosoftLinkStatus(req.params.authId, req.session.userId))
 })
 
 app.post('/api/microsoft/complete/:authId', requireAuth, (req, res) => {
-  const account = takeCompletedMicrosoftLink(req.params.authId)
+  const account = takeCompletedMicrosoftLink(req.params.authId, req.session.userId)
   if (!account) {
-    const st = getMicrosoftLinkStatus(req.params.authId)
+    const st = getMicrosoftLinkStatus(req.params.authId, req.session.userId)
     if (st.status === 'pending' || st.status === 'starting') {
       return res.status(202).json({ error: 'still_pending' })
     }
@@ -227,15 +307,16 @@ app.get('/connect', requireLinkedPage, (req, res) => {
 })
 
 app.get('/', (_req, res) => sendPage(res, 'index.html'))
+app.get('/proxy', (_req, res) => sendPage(res, 'proxy.html'))
 
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'not_found' })
   sendPage(res, 'index.html')
 })
 
-if (webCfg.enabled !== false) {
+if (require.main === module && webCfg.enabled !== false) {
   app.listen(PORT, webCfg.host || '127.0.0.1', () => {
-    console.log(`[Web] Paradox portal v2 on ${webCfg.host || '127.0.0.1'}:${PORT}`)
+    console.log(`[Web] Vanish Proxy portal v2 on ${webCfg.host || '127.0.0.1'}:${PORT}`)
   })
 }
 

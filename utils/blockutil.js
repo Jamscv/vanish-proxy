@@ -60,7 +60,7 @@ function sendPlayerAction(player, actionName, position, face = 1) {
   if (actionId === undefined) return
   try {
     player.upstream.queue('player_action', {
-      runtime_entity_id: BigInt(player._amRid || 1),
+      runtime_entity_id: BigInt(player._runtimeId || 1),
       action: actionId,
       position,
       result_position: { x: 0, y: 0, z: 0 },

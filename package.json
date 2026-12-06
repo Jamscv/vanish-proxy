@@ -1,30 +1,30 @@
 {
-  "name": "paradox-network",
+  "name": "vanish-proxy",
   "version": "1.0.0",
-  "description": "Paradox Network — premium dark purple & white Bedrock proxy for Lifeboat 1.26.30",
+  "description": "Vanish Proxy — premium dark purple & white Bedrock proxy for Lifeboat 1.26.30",
   "main": "proxy.js",
   "scripts": {
     "start": "node proxy.js",
     "start:web": "node web/server.js",
+    "start:local": "node web/local-proxy.js",
     "dev": "node proxy.js",
-    "build-pack": "node scripts/build-pack.js",
-    "postinstall": "node scripts/patch-loginverify.js && node scripts/patch-clientcount.js && node scripts/patch-keyexchange.js && node scripts/patch-relay.js"
+    "build-pack": "node scripts/build-pack.js"
   },
   "keywords": [
     "minecraft",
     "bedrock",
     "proxy",
     "lifeboat",
-    "paradox",
-    "paradox-network"
+    "vanish-proxy"
   ],
-  "author": "Paradox Network",
+  "author": "Vanish Proxy",
   "license": "MIT",
   "dependencies": {
-    "bedrock-protocol": "3.57.0",
-    "prismarine-auth": "^3.0.0",
+    "@jsprismarine/nethernet": "0.28.0",
+    "bedrock-protocol": "3.61.0",
     "express": "^4.21.2",
     "express-session": "^1.18.1",
+    "prismarine-auth": "^3.0.0",
     "raknet-native": "^1.2.3"
   },
   "engines": {

@@ -18,7 +18,7 @@ const SERVERS = {
     id: 'lifeboat',
     name: 'Lifeboat Network',
     protocol: '1.26.30',
-    host: 'play.paradoxnetwork.online',
+    host: '127.0.0.1',
     port: 19132,
     active: true
   }
@@ -168,6 +168,7 @@ function publicAccount (acc) {
       linkedAt: acc.minecraft.linkedAt
     } : null,
     microsoft: acc.microsoft ? {
+      xuid: acc.microsoft.xuid,
       displayName: acc.microsoft.displayName,
       linkedAt: acc.microsoft.linkedAt
     } : null,
@@ -453,7 +454,12 @@ function linkMicrosoftToAccount (accountId, msProfile) {
   const db = getDb()
   const acc = db.accounts[accountId]
   if (!acc) return { ok: false, error: 'not_found' }
-  if (!acc.minecraft?.name) return { ok: false, error: 'minecraft_required' }
+  if (!msProfile?.xuid || !msProfile?.displayName) return { ok: false, error: 'invalid_microsoft_profile' }
+  const duplicate = Object.values(db.accounts).find(other => other.id !== accountId && other.microsoft?.xuid === String(msProfile.xuid))
+  if (duplicate) return { ok: false, error: 'microsoft_account_already_added' }
+  // Microsoft Bedrock profile is the verified player identity; no in-game link code is needed.
+  acc.minecraft = { uuid: String(msProfile.xuid), name: String(msProfile.displayName), linkedAt: Date.now() }
+  acc.whitelisted = true
 
   acc.microsoft = {
     xuid: msProfile.xuid ? String(msProfile.xuid) : null,
@@ -466,6 +472,18 @@ function linkMicrosoftToAccount (accountId, msProfile) {
   return { ok: true, account: publicAccount(acc) }
 }
 
+function removeMicrosoftAccount (accountId) {
+  const db = getDb()
+  const acc = db.accounts[accountId]
+  if (!acc) return { ok: false, error: 'not_found' }
+  acc.microsoft = null
+  acc.minecraft = null
+  acc.whitelisted = false
+  db.accounts[accountId] = acc
+  saveDb(db)
+  return { ok: true }
+}
+
 function getDashboardState (accountId) {
   const acc = getAccount(accountId)
   if (!acc) return null
@@ -473,8 +491,7 @@ function getDashboardState (accountId) {
   const pub = publicAccount(acc)
   const server = acc.serverMode ? SERVERS[acc.serverMode] : null
   let step = 'select_server'
-  if (acc.serverMode && !acc.minecraft?.name) step = 'link_minecraft'
-  else if (acc.minecraft?.name && !acc.microsoft?.displayName) step = 'link_microsoft'
+  if (!acc.microsoft?.displayName) step = 'link_microsoft'
   else if (acc.minecraft?.name && acc.microsoft?.displayName) step = 'complete'
   return { ...pub, server, step }
 }
@@ -498,6 +515,7 @@ module.exports = {
   findAccountByMinecraft,
   isPlayerPlayAllowed,
   linkMicrosoftToAccount,
+  removeMicrosoftAccount,
   getDashboardState,
   publicAccount
 }

@@ -1,5 +1,6 @@
 const NAV = [
   { href: '/', label: 'Home', id: 'home', icon: 'home' },
+  { href: '/proxy', label: 'Proxy', id: 'proxy', icon: 'signal' },
   { href: '/features', label: 'Modules', id: 'features', icon: 'modules', hideSm: true },
   { href: '/connect', label: 'Connect', id: 'connect', icon: 'signal', hideSm: true, linkedOnly: true }
 ]
@@ -33,8 +34,8 @@ function renderNav (activeId, mountId = 'nav-root') {
           <img src="/assets/paradox.png" alt="" width="36" height="36">
         </span>
         <span>
-          <span class="brand-name">Paradox</span>
-          <span class="brand-sub">Network</span>
+          <span class="brand-name">Vanish</span>
+          <span class="brand-sub">Proxy</span>
         </span>
       </a>
       <nav class="nav-links">${links}</nav>
@@ -117,8 +118,6 @@ function peekBoot () {
 function resolveStep (user) {
   if (!user) return 'select_server'
   if (user.step) return user.step
-  if (!user.serverMode) return 'select_server'
-  if (!user.minecraft?.name) return 'link_minecraft'
   if (!user.microsoft?.displayName) return 'link_microsoft'
   return 'complete'
 }

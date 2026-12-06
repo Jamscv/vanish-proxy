@@ -1,7 +1,7 @@
 /**
  * Resource Pack Injection System
  * ─────────────────────────────────────────────────────────────────────────
- * Serves the Paradox HUD pack (watermark + arraylist UI) to clients for Lifeboat.
+ * Serves the Vanish Proxy HUD pack (watermark + arraylist UI) to clients for Lifeboat.
  *
  * Key behavior:
  *   • Pack UUID/version are read DYNAMICALLY from resource_pack/manifest.json,
@@ -23,13 +23,13 @@ const zlib = require('zlib')
 const { appendPackToStackBuffer, validatePackStackBuffer } = require('./pack-stack-raw')
 
 const ROOT = path.join(__dirname, '..')
-const PACK_PATH = path.join(ROOT, 'paradox_pack.zip')
+const PACK_PATH = path.join(ROOT, 'vanish-proxy-pack.zip')
 const MANIFEST_PATH = path.join(ROOT, 'resource_pack', 'manifest.json')
 const CHUNK_SIZE = 1024 * 128
 
 let PACK_UUID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
 let PACK_VERSION = '1.0.0'
-let PACK_NAME = 'Paradox Network HUD'
+let PACK_NAME = 'Vanish Proxy HUD'
 
 let packBuffer = null
 let packHash = null
@@ -114,7 +114,7 @@ function savePackCache() {
 
 function loadPack() {
   if (!fs.existsSync(PACK_PATH)) {
-    console.error('[Pack] paradox_pack.zip not found! Run: node scripts/build-pack.js')
+    console.error('[Pack] vanish-proxy-pack.zip not found! Run: node scripts/build-pack.js')
     return false
   }
 
@@ -154,7 +154,7 @@ function loadPack() {
     savePackCache()
   }
 
-  console.log(`[Pack] Loaded paradox_pack.zip (${packSize} bytes, sha256 ${packHash.slice(0, 4).toString('hex')}…)`)
+  console.log(`[Pack] Loaded vanish-proxy-pack.zip (${packSize} bytes, sha256 ${packHash.slice(0, 4).toString('hex')}…)`)
   return true
 }
 
@@ -201,7 +201,7 @@ function playerNeedsPack (packKey) {
 
   if (!packBuffer) {
     if (!loadPack()) {
-      console.error('[Pack] paradox_pack.zip missing — cannot serve pack download')
+      console.error('[Pack] vanish-proxy-pack.zip missing — cannot serve pack download')
       return true
     }
   }

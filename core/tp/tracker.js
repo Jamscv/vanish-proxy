@@ -14,7 +14,6 @@ const POSITION_ALIASES = {
   surface: ['_surfaceTpPos'],
   enemy: ['_enemyTpPos'],
   cam: ['_camtpPos'],
-  automine: ['_amPos'],
   aura: ['_killauraPos', '_killauraPos']
 }
 

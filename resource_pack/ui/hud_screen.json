@@ -2,7 +2,7 @@
   "namespace": "hud",
   "paradox_watermark": {
     "type": "label",
-    "text": "§9§lPARADOX§r §f§lNETWORK",
+    "text": "§9§lVANISH§r §f§lPROXY",
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
@@ -105,7 +105,7 @@
       },
       {
         "binding_type": "view",
-        "source_property_name": "(not ((#tip_text - 'PARADOX') = #tip_text))",
+        "source_property_name": "(not ((#tip_text - 'VANISH') = #tip_text))",
         "target_property_name": "#visible"
       }
     ],

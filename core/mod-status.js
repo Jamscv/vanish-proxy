@@ -6,8 +6,8 @@
 const theme = require('./theme')
 const { systemTagColor, normalizeChatAscii } = require('./chat')
 
-const PANEL_MARKER = 'PARADOX'
-const TIP_SHOW_TOKEN = 'PARADOX NETWORK'
+const PANEL_MARKER = 'VANISH'
+const TIP_SHOW_TOKEN = 'VANISH PROXY'
 const TIP_HIDE_TEXT = '§r§f'
 const PULSE_MS = 3500
 const KILLAURA_PULSE_MS = 1200
@@ -15,7 +15,7 @@ const KILLAURA_PULSE_MS = 1200
 function formatHudText (line) {
   if (!line) return null
   const c = systemTagColor()
-  return `${c}§l${PANEL_MARKER}§r§f ${c}§lNETWORK§r\n§f${normalizeChatAscii(line)}`
+  return `${c}§l${PANEL_MARKER}§r§f ${c}§lPROXY§r\n§f${normalizeChatAscii(line)}`
 }
 
 function sanitizePopupLine (line) {
@@ -33,7 +33,7 @@ function formatTipText (line) {
   const clean = sanitizePopupLine(line)
   if (!clean) return null
   const c = systemTagColor()
-  return `${c}§lPARADOX§r§f ${c}§lNETWORK§r\n§f${normalizeChatAscii(clean)}`
+  return `${c}§l${PANEL_MARKER}§r§f ${c}§lPROXY§r\n§f${normalizeChatAscii(clean)}`
 }
 
 function schedulePulseExpiry (player) {
@@ -62,8 +62,6 @@ function triggerStatusPulse (player, line, durationMs = PULSE_MS) {
 
 function pulseLineForModule (player, module, extra) {
   switch (module) {
-    case 'automine':
-      return `${player._amCluster?.length || 0} ores in cluster`
     case 'tpmine':
       return `${player._tpminePulseCount || 0} ores in cluster`
     case 'chest':

@@ -10,7 +10,6 @@ const CONFIG_DIR = path.join(__dirname, '..', 'player-configs')
 try { fs.mkdirSync(CONFIG_DIR, { recursive: true }) } catch (_) {}
 
 const KEYS = [
-  '_disablerEnabled',
   '_arraylistEnabled',
   '_flyEnabled', '_flySpeed',
   '_cflyEnabled', '_cflySpeed',
@@ -22,7 +21,6 @@ const KEYS = [
   '_kaEnabled', '_killauraRange',
   '_infinitereachEnabled',
   '_tpauraEnabled',
-  '_automineEnabled', '_amFilter',
   '_surfaceTpY',
   '_radarEnabled',
   '_chestTpEnabled',
@@ -32,7 +30,7 @@ const KEYS = [
 
 const PRESETS = {
   paradox: {
-    label: 'Paradox preset',
+    label: 'Vanish Proxy preset',
     flags: {
       _fbEnabled: true,
       _cflyEnabled: true,

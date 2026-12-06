@@ -57,14 +57,12 @@ function resolveRuntimeId (player, override) {
   if (override != null) return override
   return player._runtimeId ||
     player._tpRid ||
-    player._disablerRid ||
     player._kaRid ||
     player._smscanRid ||
     player._tpmineRid ||
     player._chestTpRid ||
     player._surfaceTpRid ||
     player._enemyTpRid ||
-    player._amRid ||
     null
 }
 
@@ -76,7 +74,6 @@ function isBigTeleport (anchor, pos) {
 }
 
 function burstTick (player, baseTick, step) {
-  if (player._disablerEnabled) return 0
   return nextTick(baseTick ?? 0, step)
 }
 

@@ -1,5 +1,5 @@
 /**
- * Resource Pack Builder  —  Paradox HUD
+ * Resource Pack Builder  —  Vanish Proxy HUD
  * ─────────────────────────────────────────────────────────────────────────
  * Builds the Droopy-style HUD resource pack:
  *
@@ -26,10 +26,10 @@ const { writeZip } = require('./zip-writer')
 const ROOT = path.join(__dirname, '..')
 const PACK_DIR = path.join(ROOT, 'resource_pack')
 const UI_DIR = path.join(PACK_DIR, 'ui')
-const OUTPUT_PATH = path.join(ROOT, 'paradox_pack.zip')
+const OUTPUT_PATH = path.join(ROOT, 'vanish-proxy-pack.zip')
 const CONFIG_PATH = path.join(ROOT, 'config.json')
 
-console.log('Building Paradox HUD resource pack...')
+console.log('Building Vanish Proxy HUD resource pack...')
 
 // Regenerate ESP glyph atlas (StorageESP) before each pack build.
 const glyphScript = path.join(__dirname, 'gen-esp-glyph.js')
@@ -49,7 +49,7 @@ try { cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) } catch (e) {
 const { hexToMc, hexToNormalizedRgb, normalizeHex, DEFAULTS: COLOR_DEFAULTS } = require('../core/colors')
 
 const wm = (cfg.theme && cfg.theme.watermark) || {}
-const brand = (cfg.theme && cfg.theme.brand) || 'Paradox Network'
+const brand = (cfg.theme && cfg.theme.brand) || 'Vanish Proxy'
 
 function resolveThemeHex (raw, fallback) {
   return normalizeHex(raw) ? raw : fallback
@@ -67,7 +67,7 @@ const secondary = resolveMcColor(cfg.theme?.secondary, COLOR_DEFAULTS.secondary)
 const primaryRgb = hexToNormalizedRgb(primaryHex)
 const secondaryRgb = hexToNormalizedRgb(secondaryHex)
 const networkColor = primary === secondary ? '§f' : secondary
-const watermarkText = `${primary}§lPARADOX§r ${networkColor}§lNETWORK`
+const watermarkText = `${primary}§lVANISH§r ${networkColor}§lPROXY`
 
 // ── Ensure pack directories exist ────────────────────────────────────────
 fs.mkdirSync(UI_DIR, { recursive: true })

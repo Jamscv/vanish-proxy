@@ -1,7 +1,7 @@
 'use strict'
 
 /**
- * Paradox Network — Beautiful Terminal Banner
+ * Vanish Proxy — Beautiful Terminal Banner
  * Dark blue + white. Clean. Modern. Premium.
  */
 
@@ -42,7 +42,7 @@ function printParadoxBanner(opts = {}) {
     '',
     boxTop,
     line(''),
-    line(`${C.b}   PARADOX${C.r}  ${C.p}NETWORK${C.r}`),
+    line(`${C.b}   VANISH${C.r}  ${C.p}PROXY${C.r}`),
     line(''),
     line(`${C.d}──────────────────────────────────────────────────${C.r}`),
     line(''),
@@ -61,7 +61,7 @@ function printParadoxBanner(opts = {}) {
 
   banner.forEach(l => console.log(l))
 
-  console.log(`${C.p}▶ ${C.w}Paradox Network${C.r} ${C.d}— ${C.b}/${prefix}help${C.r}`)
+  console.log(`${C.p}▶ ${C.w}Vanish Proxy${C.r} ${C.d}— ${C.b}/${prefix}help${C.r}`)
   console.log(`${C.d}${'─'.repeat(W + 4)}${C.r}\n`)
 }
 

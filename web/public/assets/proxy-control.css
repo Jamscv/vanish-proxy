@@ -1,0 +1,18 @@
+.relay-control { max-width: 880px; }
+.relay-control :is(form, dl, pre) { border: 1px solid #292024; background: #111113; padding: 14px; }
+.relay-control form { margin-top: 12px; }
+.relay-control label { display: grid; gap: 4px; }
+.relay-control :is(input, select, button) { padding: 6px 9px; color: inherit; border: 1px solid #4a2930; background: #191418; border-radius: 3px; }
+.relay-control button { background: #350b10; cursor: pointer; }
+.relay-control button:disabled { opacity: .5; cursor: default; }
+.relay-control form#relay-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.relay-control .relay-check { display: flex; align-items: center; }
+.relay-control :is(input, select) { min-width: 0; }
+.relay-actions { grid-column: 1 / -1; display: flex; gap: 6px; }
+.relay-control dt { color: #aaaab2; }
+.relay-control dd { margin: 0 0 6px; overflow-wrap: anywhere; }
+.relay-control h2 { font-size: 14px; }
+.relay-control pre { max-height: 220px; overflow: auto; white-space: pre-wrap; }
+@media (max-width: 560px) {
+  .relay-control form#relay-settings { grid-template-columns: 1fr; }
+}

@@ -1,8 +1,31 @@
 let msPoll = null
 let msAuthId = null
 
+async function refreshLocalProxy () {
+  try {
+    const { res, data } = await Site.api('/api/proxy/link-status')
+    if (!res.ok) throw new Error('unavailable')
+    const address = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+      ? data.localhost
+      : data.lan.find(value => value.startsWith(location.hostname + ':')) || data.lan[0] || data.localhost
+    for (const id of ['link-server', 'ready-server']) {
+      const node = document.getElementById(id)
+      if (node) node.textContent = address
+    }
+    const state = document.getElementById('link-proxy-state')
+    if (state) state.textContent = data.state === 'Stopped' || data.state === 'Error'
+      ? 'Start the Bedrock relay on the Proxy page before joining from Minecraft.'
+      : data.state === 'Starting' ? 'The Bedrock relay is starting.' : 'The Bedrock relay is ready for your connection.'
+    const lan = document.getElementById('link-proxy-lan')
+    if (lan) lan.textContent = data.lan.length ? `Other devices on this network: ${data.lan.join(', ')}` : ''
+  } catch {
+    const state = document.getElementById('link-proxy-state')
+    if (state) state.textContent = 'Could not check the local relay. Open the Proxy page and confirm it is listening.'
+  }
+}
+
 function setSteps (step) {
-  const map = { select_server: 0, link_minecraft: 1, link_microsoft: 2, complete: 3 }
+  const map = { select_server: 0, link_minecraft: 1, link_microsoft: 1, complete: 2 }
   const idx = map[step] ?? 1
   document.querySelectorAll('.step-item').forEach((el, i) => {
     el.classList.remove('active', 'done')
@@ -134,31 +157,16 @@ function renderDashboard (user) {
   const changeBtn = document.getElementById('btn-change-server')
   if (changeBtn) changeBtn.style.display = user.minecraft?.name ? 'none' : ''
 
-  if (!user.serverMode) {
-    location.href = '/servers'
-    return
-  }
-
-  if (step === 'link_minecraft') {
-    showPanel('panel-mc')
-    const serverLine = document.getElementById('link-server')
-    if (serverLine) {
-      serverLine.textContent = `${user.server?.host || 'play.paradoxnetwork.online'}:${user.server?.port || 19132}`
-    }
-    return
-  }
-
-  if (step === 'link_microsoft') {
+  if (!user.microsoft?.displayName) {
     Site.showConnectNav(true)
     showPanel('panel-ms')
-    const mc = document.getElementById('mc-name')
-    if (mc) mc.textContent = user.minecraft?.name || '—'
     const msBtn = document.getElementById('btn-ms')
     if (msBtn) msBtn.disabled = false
     return
   }
 
   if (step === 'complete') {
+    refreshLocalProxy()
     Site.showConnectNav(true)
     showPanel('panel-done')
     document.getElementById('done-mc').textContent = user.minecraft?.name || '—'

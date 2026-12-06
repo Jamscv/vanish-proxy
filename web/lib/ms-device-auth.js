@@ -3,7 +3,7 @@
 const crypto = require('crypto')
 const fs = require('fs')
 const { Authflow, Titles } = require('prismarine-auth')
-const { getAccount, getPublicAccount, linkMicrosoftToAccount } = require('../../core/account-store')
+const { getAccount, linkMicrosoftToAccount } = require('../../core/account-store')
 const {
   getAuthDir,
   hasLiveToken,
@@ -16,7 +16,11 @@ const TTL_MS = 20 * 60 * 1000
 function prune () {
   const now = Date.now()
   for (const [id, entry] of pending) {
-    if (now - entry.startedAt > TTL_MS) pending.delete(id)
+    if (now - entry.startedAt > TTL_MS) {
+      entry.status = 'error'
+      entry.error = 'auth_expired'
+      pending.delete(id)
+    }
   }
 }
 
@@ -31,11 +35,11 @@ function startMicrosoftLink (accountId) {
   prune()
 
   const account = getAccount(accountId)
-  if (!account?.minecraft?.name) {
-    throw new Error('minecraft_required')
-  }
+  if (!account) throw new Error('account_not_found')
 
-  const { gamertag, primary } = accountAuthKeys(account)
+  const { gamertag } = accountAuthKeys(account)
+  // Isolate the interactive device flow; mirror the verified cache to the XUID after auth.
+  const primary = `vanish-${crypto.randomBytes(16).toString('hex')}`
   const authDir = getAuthDir()
   try { fs.mkdirSync(authDir, { recursive: true }) } catch (e) {}
 
@@ -51,19 +55,6 @@ function startMicrosoftLink (accountId) {
     startedAt: Date.now()
   }
   pending.set(authId, entry)
-
-  if (hasLiveToken(primary, authDir) || (gamertag && hasLiveToken(gamertag, authDir))) {
-    if (!account.microsoft?.displayName) {
-      linkMicrosoftToAccount(accountId, {
-        xuid: account.minecraft.uuid,
-        displayName: gamertag,
-        mcUuid: account.minecraft.uuid
-      })
-    }
-    entry.status = 'complete'
-    entry.account = getPublicAccount(accountId)
-    return authId
-  }
 
   const flow = new Authflow(primary, authDir, {
     authTitle: Titles.MinecraftNintendoSwitch,
@@ -89,32 +80,24 @@ function startMicrosoftLink (accountId) {
         return
       }
 
-      if (gamertag && gamertag !== primary) {
-        mirrorAuthCache(primary, gamertag, authDir)
+      const keypair = crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' })
+      const publicKey = keypair.publicKey.export({ format: 'der', type: 'spki' }).toString('base64')
+      const { chain } = await flow.getMinecraftBedrockToken(publicKey)
+      const jwt = chain[1]
+      if (!jwt) throw new Error('bedrock_profile_missing')
+      const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString())
+      const extra = payload.extraData || {}
+      const msProfile = {
+        xuid: String(extra.XUID || ''),
+        displayName: String(extra.displayName || ''),
+        mcUuid: extra.identity || null
       }
-
-      let msProfile = {
-        xuid: account.minecraft.uuid,
-        displayName: gamertag,
-        mcUuid: account.minecraft.uuid
+      if (!msProfile.xuid || !msProfile.displayName) {
+        throw new Error('microsoft_profile_mismatch')
       }
+      mirrorAuthCache(primary, msProfile.xuid, authDir)
 
-      try {
-        const keypair = crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).toString('base64')
-        const { chain } = await flow.getMinecraftBedrockToken(keypair)
-        const jwt = chain[1]
-        const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64').toString())
-        const extra = payload.extraData || {}
-        msProfile = {
-          xuid: extra.XUID || account.minecraft.uuid,
-          displayName: extra.displayName || gamertag,
-          mcUuid: extra.identity || account.minecraft.uuid
-        }
-      } catch (e) {
-        /* live token is enough for proxy — profile fields are optional */
-      }
-
-      const result = linkMicrosoftToAccount(accountId, msProfile)
+      const result = linkMicrosoftToAccount(accountId, { ...msProfile, name: msProfile.displayName })
       if (!result.ok) {
         entry.status = 'error'
         entry.error = result.error
@@ -132,10 +115,10 @@ function startMicrosoftLink (accountId) {
   return authId
 }
 
-function getMicrosoftLinkStatus (authId) {
+function getMicrosoftLinkStatus (authId, accountId) {
   prune()
   const entry = pending.get(authId)
-  if (!entry) return { status: 'missing' }
+  if (!entry || entry.accountId !== accountId) return { status: 'missing' }
   return {
     status: entry.status,
     deviceCode: entry.deviceCode,
@@ -144,9 +127,9 @@ function getMicrosoftLinkStatus (authId) {
   }
 }
 
-function takeCompletedMicrosoftLink (authId) {
+function takeCompletedMicrosoftLink (authId, accountId) {
   const entry = pending.get(authId)
-  if (!entry || entry.status !== 'complete') return null
+  if (!entry || entry.accountId !== accountId || entry.status !== 'complete') return null
   pending.delete(authId)
   return entry.account
 }

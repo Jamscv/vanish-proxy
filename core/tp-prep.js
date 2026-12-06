@@ -12,7 +12,6 @@ function isInstantTpFlying (player) {
     player._tpminePhase === 'flying' ||
     player._camtpPhase === 'flying' ||
     player._enemyTpPhase === 'flying' ||
-    (player._amPhase && player._amPhase !== 'idle')
   )
 }
 
@@ -65,10 +64,6 @@ function cancelOtherTpFlights (player, keep) {
     player._enemyTpLandGuardUntil = 0
     player._enemyTpBlockCorrectionUntil = 0
   }
-  if (keep !== 'automine' && player._amPhase && player._amPhase !== 'idle') {
-    player._amPhase = 'idle'
-    player._amTarget = null
-  }
   if (keep !== 'playercoords' && player._playerCoordsPhase && player._playerCoordsPhase !== 'idle') {
     player._playerCoordsPhase = 'idle'
     player._playerCoordsOrigin = null
@@ -90,7 +85,6 @@ function prepareInstantTp (player, keep) {
   player._noclipLandGuardUntil = 0
   player._speedFlyLandGuardUntil = 0
   player._speedFlyVirtualTicks = null
-  player._disablerWasFlying = false
 
   player._killauraGuardUntil = 0
   player._smscanActive = false
@@ -109,7 +103,7 @@ function prepareInstantTp (player, keep) {
 
 function stripFlyForTp (player) {
   const rid = player._runtimeId || player._smscanRid || player._surfaceTpRid ||
-    player._chestTpRid || player._tpmineRid || player._disablerRid
+    player._chestTpRid || player._tpmineRid
   if (!rid) return
   try {
     player.queue('update_abilities', {

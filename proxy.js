@@ -2,7 +2,7 @@
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- *                           PARADOX NETWORK
+ *                           VANISH PROXY
  *                    Dark Blue • White • Polished • Animated
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -12,7 +12,22 @@ process.removeAllListeners('warning')
 
 // Apply silver-proxy style auth patches (lenient loginVerify + guards)
 // This prevents "Server authentication error" on client logins
-require('./core/ensure-patches')
+const managed = process.argv.includes('--managed') && typeof process.send === 'function'
+const report = (event) => {
+  if (managed && process.connected) process.send(event)
+}
+if (managed) {
+  try {
+    require('./core/managed-bedrock').verifyLibrary()
+  } catch {
+    report({ type: 'error', code: 'library_modified' })
+    process.disconnect()
+    process.exitCode = 1
+    return
+  }
+} else if (process.env.VANISH_LEGACY_PATCHES === '1') {
+  require('./core/ensure-patches')
+}
 
 const { Relay } = require('bedrock-protocol')
 const { Config } = require('./core/config')
@@ -27,7 +42,7 @@ const theme = require('./core/theme')
 theme.init(config)
 
 // ─── Pack injection (copied from Meteor for Lifeboat compatibility) ────────
-const PACK_ZIP = path.join(__dirname, 'paradox_pack.zip')
+const PACK_ZIP = path.join(__dirname, 'vanish-proxy-pack.zip')
 
 const PACK_REBUILD_SOURCES = [
   path.join(__dirname, 'scripts', 'build-pack.js'),
@@ -51,7 +66,7 @@ function needsPackBuild () {
   return false
 }
 
-if (needsPackBuild()) {
+if (!managed && needsPackBuild()) {
   try {
     require('./scripts/build-pack')
   } catch (e) {
@@ -68,7 +83,7 @@ const {
 } = packInjector
 const { createHandlePackDownload } = require('./core/pack-download')
 const { createLogger } = require('./core/logger')
-const packLogger = createLogger('Paradox')
+const packLogger = createLogger('Vanish Proxy')
 
 const relay = new Relay({
   version: config.get('proxy.version'),
@@ -81,7 +96,7 @@ const relay = new Relay({
     offline: config.get('destination.offline')
   },
 
-  offline: true,
+  offline: !managed,
 
   // raknet-native caps connections at 3 by default — set maxPlayers so the
   // proxy doesn't report "full" at 3 players and allows up to 100 to join.
@@ -98,7 +113,7 @@ const relay = new Relay({
   onMsaCode (data, player) {
     if (player && player.disconnect) {
       player.disconnect(
-        '§1Paradox Network — First-time login\n\n' +
+        '§1Vanish Proxy — First-time login\n\n' +
         '§7Visit §fmicrosoft.com/link\n' +
         `§7Enter code §f${data.user_code}\n` +
         '§7Sign in, then reconnect to join.'
@@ -121,19 +136,33 @@ const {
   ensureMicrosoftAuth,
   disconnectForJoinLink
 } = require('./core/player-access')
+const { getAuthDir, hasLiveToken } = require('./core/ms-auth-cache')
 const accountLinkMod = require('./modules/account-link')
 
 // ─── Pack injection override (Meteor style for Lifeboat) ───────────────────
+const managedPlayers = new WeakMap()
+let nextPlayerId = 0
+
 const originalOpenUpstream = relay.openUpstreamConnection.bind(relay)
 
 relay.openUpstreamConnection = async function (player, clientAddr) {
   const name = player.profile?.name || 'Unknown'
+  report({ type: 'stage', stage: 'login_verified' })
 
   const access = resolvePlayerAccess(player)
   const needsLinkLobby = !isAccountPlayAuthorized(access.account)
 
   // Minecraft link happens in void lobby — don't require Microsoft auth yet
-  if (!needsLinkLobby) {
+  if (managed && !config.get('destination.offline')) {
+    const incomingXuid = String(player.profile?.xuid || '')
+    const linkedXuid = String(access.account?.microsoft?.xuid || '')
+    if (!access.authorized || !incomingXuid || incomingXuid === '0' ||
+        incomingXuid !== linkedXuid || !hasLiveToken(incomingXuid, getAuthDir(config))) {
+      report({ type: 'stage', stage: 'identity_or_cache_rejected' })
+      player.disconnect('§cLink and verify the same Microsoft gamertag in the Vanish Proxy portal first.')
+      return
+    }
+  } else if (!needsLinkLobby) {
     const authed = await ensureMicrosoftAuth(player, config)
     if (!authed) {
       console.log(`[Access] Microsoft auth required for ${name}`)
@@ -141,7 +170,7 @@ relay.openUpstreamConnection = async function (player, clientAddr) {
     }
   }
 
-  if (!needsLinkLobby && config.get('features.enablePackInjection') && playerNeedsPackForPlayer(player)) {
+  if (!managed && !needsLinkLobby && config.get('features.enablePackInjection') && playerNeedsPackForPlayer(player)) {
     const packKey = getPlayerPackKey(player)
     console.log(`[Pack] Phase 1 download for ${name} (${packKey || 'no-key'})`)
     handlePackDownload(player)
@@ -158,18 +187,26 @@ relay.openUpstreamConnection = async function (player, clientAddr) {
     return
   }
 
-  if (config.get('features.enablePackInjection')) {
+  if (!managed && config.get('features.enablePackInjection')) {
     attachPackStack(player)
     console.log(`[Pack] Phase 2 play for ${name} — connecting upstream`)
   }
 
-  ensurePlayerModules(player, relay, config, packLogger)
+  if (!managed) ensurePlayerModules(player, relay, config, packLogger)
 
-  return originalOpenUpstream(player, clientAddr)
+  report({ type: 'connecting', id: managedPlayers.get(player) })
+  try {
+    return await originalOpenUpstream(player, clientAddr)
+  } catch (error) {
+    if (!managed) throw error
+    report({ type: 'error', code: 'upstream' })
+    player.disconnect('Upstream connection failed.')
+  }
 }
 
 // Handle upstream auth / connection errors gracefully (e.g. Microsoft 429 rate limits)
 relay.on('error', (err) => {
+  report({ type: 'error', code: 'upstream' })
   const msg = (err && err.message) || String(err)
   if (msg.includes('429') || msg.includes('Too Many Requests')) {
     console.error('[Auth] Microsoft is rate-limiting auth requests (429).')
@@ -181,7 +218,10 @@ relay.on('error', (err) => {
 })
 
 // Load modules early
-loadModules(relay, config)
+if (!managed) loadModules(relay, config)
+if (managed) {
+  relay.on('join', player => report({ type: 'connected', id: managedPlayers.get(player) }))
+}
 
 // Ensure accurate player counts in server list / MOTD.
 // Use the real clients map (prevents phantom "3 online" or "full" when empty).
@@ -213,23 +253,32 @@ function tryBindPlayerModules (player) {
 }
 
 relay.on('connect', (player) => {
+  report({ type: 'stage', stage: 'raknet_connected' })
   const ip = (player.connection?.address || '').split('/')[0] || 'unknown'
 
   const banned = config.get('security.bannedIPs', [])
   if (banned.includes(ip)) {
-    player.disconnect('§cYou are banned from Paradox Network.')
+    player.disconnect('§cYou are banned from Vanish Proxy.')
     return
   }
 
   refreshPlayerAccess(player)
+  if (managed) {
+    managedPlayers.set(player, ++nextPlayerId)
+    const id = managedPlayers.get(player)
+    report({ type: 'player', id })
+    player.once('close', () => report({ type: 'left', id }))
+  }
 
   if (typeof accountLinkMod.onPlayer === 'function') {
     accountLinkMod.onPlayer(player)
   }
 
   // login/join emit with non-player args — always close over the RelayPlayer.
-  player.once('login', () => tryBindPlayerModules(player))
-  player.once('join', () => tryBindPlayerModules(player))
+  if (!managed) {
+    player.once('login', () => tryBindPlayerModules(player))
+    player.once('join', () => tryBindPlayerModules(player))
+  }
 
   // Keep MOTD / player count fresh in server list pings
   try { relay.raknet?.updateAdvertisement?.() } catch (_) {}
@@ -238,18 +287,46 @@ relay.on('connect', (player) => {
   })
 })
 
-relay.listen()
+async function listen () {
+  let nethernetTransport
+  try {
+    if (managed) await require('./core/managed-bedrock').checkPort(config.get('proxy.host'), config.get('proxy.port'))
+    await relay.listen()
+    if (managed) {
+      nethernetTransport = await require('./core/nethernet-relay-transport').startNetherNetRelay(relay, {
+        host: config.get('proxy.host'),
+        port: config.get('proxy.port'),
+        udpPort: config.get('proxy.nethernetUdpPort') || 19134,
+        version: config.get('proxy.version'),
+        log: message => console.error(`[NetherNet] ${message}`)
+      })
+    }
+    report({ type: 'listening' })
+  } catch (error) {
+    nethernetTransport?.close()
+    if (relay.raknet) await relay.close()
+    report({ type: 'error', code: error.code === 'EADDRINUSE' ? 'port_in_use' : 'listen_failed' })
+    console.error('[Relay]', error.message)
+    if (managed && process.connected) process.disconnect()
+    process.exitCode = 1
+    return
+  }
+  printParadoxBanner({
+    protocol: config.get('proxy.version'),
+    host: config.get('proxy.host'),
+    port: config.get('proxy.port'),
+    target: `${config.get('destination.host')}:${config.get('destination.port')}`,
+    prefix: config.get('theme.prefix'),
+    maxPlayers: config.get('proxy.maxPlayers')
+  })
+  if (managed) process.once('disconnect', () => nethernetTransport?.close())
+}
 
-// Beautiful startup banner
-printParadoxBanner({
-  version: '1.0.0',
-  protocol: config.get('proxy.version'),
-  host: config.get('proxy.host'),
-  port: config.get('proxy.port'),
-  target: `${config.get('destination.host')}:${config.get('destination.port')}`,
-  prefix: config.get('theme.prefix'),
-  maxPlayers: config.get('proxy.maxPlayers')
-})
-
-console.log(`${'\x1b[34m'}▶${'\x1b[0m'} ${'\x1b[97m'}Paradox Network is online${'\x1b[0m'}`)
-console.log(`${'\x1b[90m'}   Connect using 127.0.0.1:${config.get('proxy.port')}${' \x1b[0m'}\n`)
+if (managed) {
+  const stop = () => {
+    if (relay.raknet) relay.close()
+    setTimeout(() => process.exit(0), 200)
+  }
+  process.once('disconnect', stop)
+}
+listen()

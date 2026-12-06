@@ -15,7 +15,7 @@ function playerProfile (player) {
   const p = player?.profile || {}
   const ud = player?.userData || {}
   return {
-    uuid: p.uuid || p.xuid || ud.identity || player?.xuid || null,
+    uuid: p.xuid || player?.xuid || p.uuid || ud.identity || null,
     name: p.name || player?.username || ud.displayName || null
   }
 }
@@ -47,7 +47,7 @@ function sendLinkCodeDisconnect (player, result) {
 
   if (result.error === 'already_linked') {
     player.disconnect(
-      '§1Paradox Network\n\n' +
+      '§1Vanish Proxy\n\n' +
       '§7This gamertag is already linked.\n' +
       '§7Sign in on the dashboard or use a different account.'
     )
@@ -57,18 +57,18 @@ function sendLinkCodeDisconnect (player, result) {
   if (!result.ok) {
     console.error('[Access] createJoinLinkCode failed:', result.error, playerProfile(player))
     player.disconnect(
-      '§1Paradox Network\n\n' +
+      '§1Vanish Proxy\n\n' +
       '§7Link code error — try joining again.\n' +
-      '§7If this keeps happening, visit §fparadoxnetwork.online'
+      '§7If this keeps happening, open the local Vanish Proxy dashboard.'
     )
     return
   }
 
   player.disconnect(
-    '§1Paradox Network §8— §7Link Account\n\n' +
+    '§1Vanish Proxy §8— §7Link Account\n\n' +
     `§7Hi §f${result.gamertag}§7!\n\n` +
     `§7Your link code: §f§l${result.code}\n\n` +
-    '§7Enter this code at §fparadoxnetwork.online/dashboard\n' +
+    '§7Enter this code in the local Vanish Proxy dashboard.\n' +
     '§7Then reconnect to play with modules.'
   )
 }
@@ -152,7 +152,7 @@ function ensureMicrosoftAuth (player, config) {
         autoInitPlayer: false,
         onMsaCode: (code) => {
           player.disconnect(
-            '§1Paradox Network §8— §7Microsoft Sign-In\n\n' +
+            '§1Vanish Proxy §8— §7Microsoft Sign-In\n\n' +
             '§7Visit §fmicrosoft.com/link\n' +
             `§7Enter code §f${code.user_code}\n` +
             '§7Sign in, then reconnect.'

@@ -577,10 +577,8 @@ function burstAuthPacket (player, pos, options = {}) {
 
 function queueBurstAuthPair (player, pos, options = {}) {
   protoQueueAuth(player, burstAuthPacket(player, pos, options))
-  player._disabler2AuthToggle = !player._disabler2AuthToggle
-  const yAlt = player._disabler2AuthToggle ? 0.03 : 0
   protoQueueAuth(player, buildPlayerAuthInput(player, {
-    position: { x: pos.x, y: pos.y + yAlt, z: pos.z },
+    position: { x: pos.x, y: pos.y, z: pos.z },
     ...(options.crit ? {
       input_data: { start_falling: true, sprinting: true, sprint_down: false },
       delta: { x: 0, y: -0.0784, z: 0 }

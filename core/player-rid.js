@@ -6,7 +6,6 @@ function syncPlayerRids (player, rid) {
   player._kaRid = rid
   player._kaRuntimeId = rid
   player._killauraRid = rid
-  player._disablerRid = rid
   const st = player._invUtilState
   if (st) st.rid = rid
 }

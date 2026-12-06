@@ -1,7 +1,7 @@
 'use strict'
 
 /**
- * Central ore/chunk scanner — one hook per player so TpMine/AutoMine/OreESP
+ * Central ore/chunk scanner — one hook per player so TpMine/OreESP
  * don't miss packets. Clean [Ore] terminal logging.
  */
 
@@ -39,7 +39,7 @@ function ensureTracker (player) {
 }
 
 function trackLavaFor (player) {
-  return !!(player._tpmineEnabled || player._automineEnabled)
+  return !!player._tpmineEnabled
 }
 
 function scanOptsFor (player) {

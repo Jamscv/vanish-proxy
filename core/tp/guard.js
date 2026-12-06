@@ -33,7 +33,7 @@ function shouldBlockClientbound (player, data) {
 
   if (name === 'move_player' && data.params) {
     const rid = data.params.runtime_id
-    const myRid = s.runtimeId ?? player._disablerRid ?? player._runtimeId
+    const myRid = s.runtimeId ?? player._runtimeId
     if (rid == null || myRid == null || String(rid) !== String(myRid)) return false
     return isSetback(s, pos)
   }

@@ -1,8 +1,8 @@
 'use strict'
 
 /**
- * Paradox Network Module Loader (Meteor-style)
- * LifeboatMode hooks serverbound last so tick-zero sees flags set by fly/cfly/etc.
+ * Vanish Proxy Module Loader (Meteor-style)
+ * Modules are discovered from this directory and loaded once.
  */
 
 const fs = require('fs')
@@ -11,7 +11,7 @@ const path = require('path')
 const MODULES_DIR = __dirname
 const { createLogger } = require('../core/logger')
 const loaded = []
-const logger = createLogger('Paradox')
+const logger = createLogger('Vanish Proxy')
 
 const DISABLED = new Set([
   'loader.js',
@@ -85,28 +85,13 @@ function runOnPlayer (player, relay, config, log = logger) {
     bindVisitCapture(player)
   } catch (_) {}
 
-  const modules = [...loaded]
-  const disIdx = modules.findIndex(m => m.name === 'LifeboatMode')
-  const lifeboat = disIdx >= 0 ? modules[disIdx] : null
-  const beforeLifeboat = disIdx >= 0
-    ? [...modules.slice(0, disIdx), ...modules.slice(disIdx + 1)]
-    : modules
-
-  for (const mod of beforeLifeboat) {
+  for (const mod of [...loaded]) {
     if (typeof mod.onPlayer === 'function') {
       try {
         mod.onPlayer(player, relay, config, log)
       } catch (e) {
         log.error(`${mod.name}.onPlayer: ${e.message}`)
       }
-    }
-  }
-
-  if (lifeboat?.onPlayer) {
-    try {
-      lifeboat.onPlayer(player, relay, config, log)
-    } catch (e) {
-      log.error(`${lifeboat.name}.onPlayer: ${e.message}`)
     }
   }
 
@@ -120,4 +105,13 @@ function getLoadedModules () {
   return loaded
 }
 
-module.exports = { loadModules, runOnPlayer, ensurePlayerModules, getLoadedModules }
+function discoverModules () {
+  return fs.readdirSync(MODULES_DIR).filter(file => file.endsWith('.js') && !DISABLED.has(file)).flatMap(file => {
+    const source = fs.readFileSync(path.join(MODULES_DIR, file), 'utf8')
+    const name = source.match(/name:\s*['"]([^'"]+)['"]/)?.[1]
+    if (!name) return []
+    return [{ id: path.basename(file, '.js'), name, description: source.match(/description:\s*['"]([^'"]*)['"]/)?.[1] || '', category: source.match(/category:\s*['"]([^'"]+)['"]/)?.[1] || null, settings: [], keybind: null, available: loaded.some(mod => mod.name === name), enabled: false }]
+  })
+}
+
+module.exports = { loadModules, runOnPlayer, ensurePlayerModules, getLoadedModules, discoverModules }

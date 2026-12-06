@@ -86,7 +86,7 @@ function mineStandPos (ore) {
 }
 
 function queuePickaxeSwing (player) {
-  const rid = player?._runtimeId || player?._amRid
+  const rid = player?._runtimeId
   if (rid == null) return
   const pkt = {
     action_id: 'swing_arm',

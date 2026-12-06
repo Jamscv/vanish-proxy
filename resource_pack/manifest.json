@@ -1,8 +1,8 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Paradox Network HUD",
-    "description": "Paradox Network Proxy client HUD",
+    "name": "Vanish Proxy HUD",
+    "description": "Vanish Proxy client HUD",
     "uuid": "cc0d71f5-e69d-4a11-8327-ec99dcc6e9a3",
     "version": [
       3,

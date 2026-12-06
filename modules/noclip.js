@@ -67,7 +67,6 @@ module.exports = {
         player._noclipEnabled = true
         player._noclipFlying = true
         player._noclipLandGuardUntil = 0
-        player._disablerAbilitiesTick = 0
         sendAbilities(player, true)
         sendMessage(player, theme.toggle('NoClip', true))
       } else if (arg === 'off') {
@@ -104,7 +103,6 @@ module.exports = {
 function landPlayer (player) {
   player._noclipFlying = false
   player._noclipLandGuardUntil = Date.now() + LAND_GUARD_MS
-  player._disablerWasFlying = false
   sendAbilities(player, false)
 }
 

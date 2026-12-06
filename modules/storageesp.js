@@ -842,7 +842,7 @@ function readZigzagVarint (buf, offset) {
 }
 
 // ─── Palette scanner (for non-tile-entity blocks like bookshelves) ────────
-// Same parser oreesp/automine use. Runs only when a palette-only type is on.
+// Shared ore parser. Runs only when a palette-only type is on.
 
 function scanChunkForPaletteBlocks (params, player) {
   const chunkX = params.x, chunkZ = params.z, subChunkCount = params.sub_chunk_count, payload = params.payload

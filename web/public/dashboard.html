@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard — Paradox Network</title>
+  <title>Dashboard — Vanish Proxy</title>
   <link rel="icon" href="/assets/paradox.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css?v=8">
+  <link rel="stylesheet" href="/assets/link-local.css">
 </head>
 <body>
   <div class="bg bg-aurora"></div>
@@ -57,10 +58,12 @@
           <span class="status-pill pending">Step 2</span>
         </div>
         <ul class="instruction-list" style="margin-bottom:1.5rem;">
-          <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">play.paradoxnetwork.online:19132</strong> in Bedrock 1.26.30</span></li>
+          <li><span class="instruction-num">1</span><span>Join <strong id="link-server" class="mono">Checking local proxy…</strong> in Bedrock 1.26.30</span></li>
           <li><span class="instruction-num">2</span><span>Read the <strong>link code</strong> in the disconnect message</span></li>
           <li><span class="instruction-num">3</span><span>Enter the code below, then reconnect to unlock modules</span></li>
         </ul>
+        <p id="link-proxy-state" class="text-sm text-muted" role="status">Checking proxy status…</p>
+        <p id="link-proxy-lan" class="text-sm text-muted"></p>
         <div class="field" style="max-width:280px;">
           <label class="label" for="link-code-input">Link code</label>
           <input class="input" id="link-code-input" type="text" placeholder="ABC123" autocomplete="off" spellcheck="false" maxlength="6" style="text-transform:uppercase;letter-spacing:0.15em;font-family:var(--font-mono);">
@@ -76,14 +79,14 @@
         <div class="panel-head">
           <div>
             <div class="icon-box" style="margin-bottom:1rem;width:44px;height:44px;" id="panel-ms-icon"></div>
-            <h2>Confirm Microsoft</h2>
-            <p class="text-sm text-muted">Gamertag: <strong id="mc-name" style="color:var(--success);">—</strong>. One last step — sign in with Microsoft so Paradox knows it's really you.</p>
+            <h2>Add Microsoft Account</h2>
+            <p class="text-sm text-muted">Authenticate directly with Microsoft to add your verified Bedrock gamertag and XUID. No in-game link code is needed.</p>
           </div>
           <span class="status-pill ok">Step 3</span>
         </div>
         <button class="btn btn-ms btn-ripple" id="btn-ms" type="button">
           <svg viewBox="0 0 23 23" fill="none" aria-hidden="true" width="18" height="18"><rect width="10" height="10" fill="#f25022"/><rect x="12" width="10" height="10" fill="#7fba00"/><rect y="12" width="10" height="10" fill="#00a4ef"/><rect x="12" y="12" width="10" height="10" fill="#ffb900"/></svg>
-          Sign in with Microsoft
+          Add Microsoft Account
         </button>
         <div id="ms-flow" class="hidden">
           <div class="divider"></div>
@@ -110,7 +113,7 @@
         <div class="panel-accent"></div>
         <img class="done-icon" src="/assets/paradox.png" alt="">
         <h2>You're <span class="text-grad">ready.</span></h2>
-        <p class="text-sm text-muted mb-2">All set. Join <span class="mono">play.paradoxnetwork.online:19132</span> on Bedrock 1.26.30 and every module is yours. On Lifeboat, run <span class="cmd-chip">/?disabler on</span> first, then <span class="cmd-chip">/?help</span>.</p>
+        <p class="text-sm text-muted mb-2">All set. Join <span id="ready-server" class="mono">your local proxy</span> on Bedrock 1.26.30, then type <span class="cmd-chip">/?help</span> for available modules.</p>
         <div class="complete-grid">
           <div class="card" style="padding:1.1rem;"><p class="label">Gamertag</p><p id="done-mc" style="font-weight:700;">—</p></div>
           <div class="card" style="padding:1.1rem;"><p class="label">Microsoft</p><p id="done-ms" style="font-weight:700;">—</p></div>
@@ -123,8 +126,8 @@
   </div>
   <script src="/assets/icons.js?v=8"></script>
   <script src="/assets/motion.js?v=8"></script>
-  <script src="/assets/site.js?v=8"></script>
-  <script src="/assets/dashboard.js?v=9"></script>
+  <script src="/assets/site.js?v=9"></script>
+  <script src="/assets/dashboard.js?v=10"></script>
   <script>
     Site.initPage('dashboard')
     document.getElementById('ico-server').innerHTML = Icons.svg('server')

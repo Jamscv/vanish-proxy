@@ -1,0 +1,20 @@
+body:has(#panel-mc) {
+  --bg: #09090b;
+  --surface: #111113;
+  --surface-2: #19191c;
+  --text: #e4e4e7;
+  --muted: #85858d;
+  --blue: #800020;
+  --blue-soft: #991b1b;
+  --blue-deep: #350b10;
+  --blue-glow: rgba(128,0,32,.14);
+  --grad: #800020;
+  background: #09090b;
+  opacity: 1;
+}
+body:has(#panel-mc) .bg { display: none; }
+body:has(#panel-mc) .reveal,
+body:has(#panel-mc) .reveal-stagger > * { opacity: 1; transform: none; }
+body:has(#panel-mc) .card { background: #111113; border-color: #292024; }
+body:has(#panel-mc) .btn-primary { background: #800020; box-shadow: none; }
+body:has(#panel-mc) .text-grad { color: #e4e4e7; background: none; -webkit-text-fill-color: currentColor; }

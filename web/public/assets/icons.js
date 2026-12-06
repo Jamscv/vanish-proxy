@@ -1,4 +1,4 @@
-/* Paradox icon set — inline SVGs */
+/* Vanish Proxy icon set — inline SVGs */
 const ICONS = {
   logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="12,2 22,8.5 22,15.5 12,22 2,15.5 2,8.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
   sword: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 20l5-5"/><path d="M9 15l9-9 3 3-9 9-3-3z"/><path d="M14 6l4 4"/></svg>',
