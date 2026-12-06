@@ -13,7 +13,7 @@ function playerWithOre (name) {
   return player
 }
 
-test('AutoMine continues a matching manually initiated block break with serverbound protocol fields', async () => {
+test('AutoMine continues matching manually initiated break using the Bedrock packet shape', () => {
   const player = playerWithOre('minecraft:deepslate_diamond_ore')
   player._amTypes = { diamond: true }
   player._amEnabled = true
@@ -26,7 +26,6 @@ test('AutoMine continues a matching manually initiated block break with serverbo
     }
   })
 
-  await new Promise(resolve => setTimeout(resolve, 275))
   assert.equal(player.upstream.packets.length, 1)
   assert.equal(player.upstream.packets[0].packet, 'player_auth_input')
   assert.equal(player.upstream.packets[0].params.block_action[0].action, 'continue_break')
@@ -34,7 +33,7 @@ test('AutoMine continues a matching manually initiated block break with serverbo
   player.emit('close')
 })
 
-test('AutoMine does not continue a disabled ore filter and cancels on stop', async () => {
+test('AutoMine honors ore filters and stops when the player ends mining', async () => {
   const player = playerWithOre('minecraft:gold_ore')
   player._amEnabled = true
   player._amTypes = { diamond: true }
@@ -50,11 +49,12 @@ test('AutoMine does not continue a disabled ore filter and cancels on stop', asy
     name: 'player_auth_input',
     params: { input_data: { block_action: true }, block_action: [{ action: 'start_break', position: { x: 1, y: 2, z: 3 }, face: 1 }] }
   })
+  assert.equal(player.upstream.packets.length, 1)
   player.emit('serverbound', {
     name: 'player_auth_input',
     params: { input_data: { block_action: true }, block_action: [{ action: 'stop_break', position: { x: 1, y: 2, z: 3 }, face: 1 }] }
   })
   await new Promise(resolve => setTimeout(resolve, 275))
-  assert.equal(player.upstream.packets.length, 0)
+  assert.equal(player.upstream.packets.length, 1)
   player.emit('close')
 })

@@ -36,20 +36,16 @@ function veinSize (tracker, target, oreName) {
   return visited.size
 }
 
-function scheduleContinue (player, packet, action) {
-  clearTimeout(player._amRepeat)
+function continueBreak (player, packet, action, now = Date.now()) {
   const upstream = player.upstream
-  if (!upstream?.write || !player._amEnabled) return
-  player._amRepeat = setTimeout(() => {
-    if (!player._amEnabled || player.upstream !== upstream) return
-    const params = {
-      ...packet,
-      tick: Number(packet.tick || 0) + 1,
-      input_data: { ...packet.input_data, block_action: true },
-      block_action: [{ action: 'continue_break', position: action.position, face: action.face }]
-    }
-    upstream.write('player_auth_input', params)
-  }, 250)
+  if (!upstream?.write || !player._amEnabled || now - (player._amLastContinue || 0) < 250) return
+  player._amLastContinue = now
+  upstream.write('player_auth_input', {
+    ...packet,
+    tick: Number(packet.tick || 0) + 1,
+    input_data: { ...packet.input_data, block_action: true },
+    block_action: [{ action: 'continue_break', position: action.position, face: action.face }]
+  })
 }
 
 function bind (player) {
@@ -64,20 +60,19 @@ function bind (player) {
     const actions = packet?.block_action
     if (!Array.isArray(actions) || !actions.length) return
     const stop = actions.some(action => ['stop_break', 'abort_break'].includes(action.action))
-    if (stop) { clearTimeout(player._amRepeat); return }
+    if (stop) { player._amLastContinue = 0; return }
     const action = actions.find(item => ['start_break', 'continue_break', 'crack_break'].includes(item.action) && item.position)
     if (!action) return
     const block = player._oreTracker?.map?.get(`${action.position.x},${action.position.y},${action.position.z}`)
     const match = typeOptions.find(({ id }) => player._amTypes[id] && block?.name?.includes(id === 'debris' ? 'ancient_debris' : `${id}_ore`))
     if (!match || veinSize(player, action.position, match.id === 'debris' ? 'ancient_debris' : `${match.id}_ore`) < player._amMinVein) return
-    scheduleContinue(player, packet, action)
+    continueBreak(player, packet, action)
   })
-  player.once('close', () => clearTimeout(player._amRepeat))
 }
 
 function setEnabled (player, enabled) {
   player._amEnabled = enabled
-  if (!enabled) clearTimeout(player._amRepeat)
+  if (!enabled) player._amLastContinue = 0
 }
 
 module.exports = {
