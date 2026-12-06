@@ -142,16 +142,7 @@ function discoverModules () {
       actions: control?.actions?.map(action => ({ ...action, fields: action.fields.map(({ flag, ...field }) => field) })) || [],
       keybind: null, available: !!control, pendingReason: control ? null : pendingReasons[id] || null, enabled: false }]
   })
-  return [...inventory,
-    { id: 'automine', name: 'AutoMine', category: 'World', kind: 'switch', available: false,
-      settings: [
-        { id: 'filter', type: 'text', maxLength: 64, default: 'iron', description: 'Original block-name filter.' },
-        { id: 'minVein', type: 'integer', min: 1, step: 1, default: 1, description: 'Original minimum connected vein size (positive integer).' },
-        { id: 'pickup', type: 'boolean', default: true, description: 'Original pickup option.' }
-      ],
-      description: 'Archived AutoMine settings; no automatic mining is performed.',
-      pendingReason: pendingReasons.automine },
-  ]
+  return inventory
 }
 
 module.exports = { loadModules, runOnPlayer, ensurePlayerModules, getLoadedModules, discoverModules }
