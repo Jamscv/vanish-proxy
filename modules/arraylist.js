@@ -3,40 +3,29 @@
 const { registerCommand, sendMessage } = require('./chat-commands')
 const theme = require('../core/theme')
 const { usageToggle } = require('../core/command-enums')
-const { alignLinesRight } = require('../core/mc-font-width')
+const { alignLinesRight, measureText } = require('../core/mc-font-width')
 
 
 const MODULE_FLAGS = [
+  ['_aimbotEnabled', 'Aimbot'],
   ['_kaEnabled',  'KillAura'],
-  ['_triggerbotEnabled','TriggerBot'],
-  ['_criticalsEnabled',  'Criticals'],
   ['_cflyFlying',       'CreativeFly'],
   ['_nofallEnabled',    'NoFall'],
-  ['_autoeatEnabled',   'AutoEat'],
-  ['_antikbEnabled',    'Velocity'],
   ['_surfaceTpPhase',   'SurfaceTp'],
+  ['_blockTpTarget',    'BlockTp'],
   ['_noclipFlying',     'NoClip'],
-  ['_speedFlyFlying',   'SpeedFly'],
-  ['_stashEnabled',     'StashFinder'],
-  ['_enemyTpPhase',     'EnemyTp'],
   ['_seEnabled',        'StorageESP'],
   ['_oeEnabled',        'OreESP'],
   ['_fbEnabled',        'FullBright'],
-  ['_modAlertsEnabled', 'ModAlerts'],
+  ['_amEnabled',        'AutoMine'],
+  ['_lifeboatModeEnabled', 'LifeboatMode'],
   ['_tracersEnabled',   'Tracers'],
-  ['_tpmineEnabled',    'TpMine'],
-  ['_joinAlertEnabled', 'JoinAlerts'],
-  ['_playerCoordsPhase', 'PlayerCoords'],
-  ['_infinitereachEnabled', 'InfReach'],
-  ['_tpauraEnabled', 'TPAura'],
+  ['_joinMessageEnabled', 'JoinMessage'],
+  ['_infinitereachEnabled', 'infinitereach'],
   ['_radarEnabled', 'Radar'],
-  ['_lbreachEnabled', 'LifeboatReach'],
-  ['_damageTextEnabled', 'DamageText'],
   ['_flyEnabled', 'Fly'],
-  ['_hurtMessagesEnabled', 'HurtMessages'],
-  ['_tpEnabled', 'TpAura'],
-  ['_chestTpEnabled', 'AutoChest'],
-  ['_psEnabled', 'PickaxeSpoof']
+  ['_tpEnabled', 'tpaura'],
+  ['_chestTpEnabled', 'ChestTP']
 ]
 
 function sendActionBar (player, text) {
@@ -63,22 +52,27 @@ function configInterval (config) {
   return Math.max(8, typeof n === 'number' ? n : 12)
 }
 
-function buildHUD (player) {
-  const active = []
+function activeModuleNames (player) {
+  const active = [...(player._activeAddonNames || [])]
 
   for (const [flag, label] of MODULE_FLAGS) {
     const val = player[flag]
     if (val === true ||
-        (flag === '_surfaceTpPhase' && val === 'flying') ||
-        (flag === '_enemyTpPhase' && (val === 'flying' || val === 'landed')) ||
-        (flag === '_playerCoordsPhase' && (val === 'scanning' || val === 'returning'))) {
+        (flag === '_blockTpTarget' && typeof val === 'string' && val.length > 0) ||
+        (flag === '_surfaceTpPhase' && val === 'flying')) {
       active.push(label)
     }
   }
 
+  return active
+}
+
+function buildHUD (player) {
+  const active = activeModuleNames(player)
+
   if (active.length === 0) return ''
 
-  active.sort((a, b) => b.length - a.length)
+  active.sort((a, b) => measureText(b) - measureText(a))
   const lines = alignLinesRight(active.map((name) => theme.arraylistLine(name)))
   return lines.join('\n')
 }
@@ -115,6 +109,7 @@ function scheduleSpawnRefresh (player) {
 module.exports = {
   name: 'Arraylist',
   description: 'On-screen list of active modules',
+  activeModuleNames,
 
   onEnable (relay) {
     registerCommand('arraylist', 'A cheat that toggles the HUD arraylist', (player, args) => {

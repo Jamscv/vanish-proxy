@@ -8,6 +8,8 @@ const controls = Object.freeze({
   aimbot: { kind: 'switch', flag: '_aimbotEnabled', command: 'aimbot', settings: [number('range', '_aimbotRange', 1, 32), number('smooth', '_aimbotSmooth', 1, 180)] },
   killaura: { kind: 'switch', flag: '_kaEnabled', command: 'killaura', settings: [number('range', '_kaRange', 3, 10, 0.5), number('cps', '_kaCps', 1, 20)] },
   fullbright: { kind: 'switch', flag: '_fbEnabled', command: 'fullbright', settings: [] },
+  automine: { kind: 'switch', flag: '_amEnabled', command: 'automine', toggleArgs: true, settings: [] },
+  lifeboatmode: { kind: 'switch', flag: '_lifeboatModeEnabled', command: 'lifeboatmode', toggleArgs: true, settings: [] },
   arraylist: { kind: 'switch', flag: '_arraylistEnabled', command: 'arraylist', toggleArgs: true, settings: [] },
   nofall: { kind: 'switch', flag: '_nofallEnabled', command: 'nofall', toggleArgs: true, settings: [] },
   radar: { kind: 'switch', flag: '_radarEnabled', command: 'radar', settings: [] },
@@ -18,7 +20,6 @@ const controls = Object.freeze({
   tp: { kind: 'action', command: 'tp', actions: [{ id: 'execute', label: 'Teleport', fields: [number('x', null, -30000000, 30000000, null), number('y', null, -64, 320, null), number('z', null, -30000000, 30000000, null)] }] },
   surfacetp: { kind: 'action', command: 'surfacetp', actions: [{ id: 'execute', label: 'Go to Y', fields: [number('y', '_surfaceTpY', -64, 320)] }] },
   blocktp: { kind: 'action', command: 'blocktp', actions: [{ id: 'execute', label: 'Find block', fields: [{ id: 'block', type: 'text', maxLength: 64 }] }, { id: 'cancel', label: 'Cancel', fields: [] }] },
-  lifeboatmode: { kind: 'action', command: 'lifeboatmode', actions: [{ id: 'diagnose', label: 'Measure relay connection', fields: [] }] },
   config: { kind: 'service', command: 'config', actions: [{ id: 'save', label: 'Save', fields: [] }, { id: 'load', label: 'Load', fields: [] }] }
 })
 

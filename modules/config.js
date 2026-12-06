@@ -11,14 +11,19 @@ try { fs.mkdirSync(CONFIG_DIR, { recursive: true }) } catch (_) {}
 
 const KEYS = [
   '_arraylistEnabled',
+  '_amEnabled', '_amFilter', '_amMinVein', '_amPickupEnabled', '_lifeboatModeEnabled',
+  '_joinMessageEnabled',
+  '_aimbotEnabled', '_aimbotRange', '_aimbotSmooth',
   '_flyEnabled', '_flySpeed',
   '_cflyEnabled', '_cflySpeed',
   '_noclipEnabled', '_noclipSpeed', '_noclipVerticalSpeed',
   '_nofallEnabled',
   '_fbEnabled',
   '_tracersEnabled', '_tracersRange',
+  '_oeEnabled', '_oeRange', '_oeFilter', '_oeTypes',
   '_seEnabled', '_seTracersEnabled', '_seRange', '_seTypes',
   '_kaEnabled', '_killauraRange',
+  '_kaRange', '_kaCps',
   '_infinitereachEnabled',
   '_tpauraEnabled',
   '_surfaceTpY',
@@ -48,15 +53,24 @@ function configPath (name) {
   return path.join(CONFIG_DIR, `${name.toLowerCase().replace(/[^a-z0-9_-]/g, '_')}.json`)
 }
 
+function accountPath (player) {
+  const xuid = String(player.profile?.xuid || '')
+  if (player.authentication?.authenticated && /^[1-9]\d{0,19}$/.test(xuid)) {
+    return path.join(CONFIG_DIR, `xuid-${xuid}.json`)
+  }
+  return player.profile?.name ? configPath(player.profile.name) : null
+}
+
 function save (player) {
-  const name = player.profile?.name
-  if (!name) return false
+  const file = accountPath(player)
+  if (!file) return false
   const data = {}
   for (const key of KEYS) {
     if (player[key] !== undefined) data[key] = player[key]
   }
   try {
-    fs.writeFileSync(configPath(name), JSON.stringify(data, null, 2))
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify(data, null, 2), { mode: 0o600 })
+    fs.renameSync(`${file}.tmp`, file)
     return true
   } catch (e) {
     console.error('[Config] save failed:', e.message)
@@ -65,10 +79,8 @@ function save (player) {
 }
 
 function load (player) {
-  const name = player.profile?.name
-  if (!name) return false
-  const fp = configPath(name)
-  if (!fs.existsSync(fp)) return false
+  const fp = accountPath(player)
+  if (!fp || !fs.existsSync(fp)) return false
   try {
     const data = JSON.parse(fs.readFileSync(fp, 'utf8'))
     for (const key of KEYS) {
@@ -82,9 +94,9 @@ function load (player) {
 }
 
 function reset (player) {
-  const name = player.profile?.name
-  if (!name) return false
-  try { fs.unlinkSync(configPath(name)); return true } catch (_) { return false }
+  const file = accountPath(player)
+  if (!file) return false
+  try { fs.unlinkSync(file); return true } catch (_) { return false }
 }
 
 function applyPreset (player, presetName) {
@@ -99,10 +111,8 @@ function applyPreset (player, presetName) {
 }
 
 function listSaved (player) {
-  const name = player.profile?.name
-  if (!name) return null
-  const fp = configPath(name)
-  if (!fs.existsSync(fp)) return null
+  const fp = accountPath(player)
+  if (!fp || !fs.existsSync(fp)) return null
   try {
     const data = JSON.parse(fs.readFileSync(fp, 'utf8'))
     return Object.entries(data)
@@ -115,19 +125,19 @@ function listSaved (player) {
 module.exports = {
   name: 'Config',
   description: 'Auto-save/load module settings per player',
+  save,
 
   onPlayer (player, relay) {
+    if (player._moduleConfigBound) return
+    player._moduleConfigBound = true
     player.on('clientbound', (data) => {
-      if (data.name === 'start_game') {
-        setTimeout(() => {
-          if (load(player)) {
-            sendMessage(player, theme.line('Config', 'settings loaded'))
-          }
-        }, 1500)
-      }
+      if (data.name !== 'start_game' || player._moduleDefaults) return
+      player._moduleDefaults = Object.fromEntries(KEYS.filter(key => player[key] !== undefined)
+        .map(key => [key, structuredClone(player[key])]))
+      load(player)
     })
     player.on('close', () => {
-      save(player)
+      if (player._moduleDefaults) save(player)
     })
   },
 
