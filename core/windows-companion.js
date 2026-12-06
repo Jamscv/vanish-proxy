@@ -112,7 +112,6 @@ class WindowsCompanion {
 
   setKeybindMode (enabled) {
     if (this.state !== 'Running' || !this.child?.stdin.writable) throw Error('Start Companion first')
-    if (enabled && !bindings(this.relay.moduleSnapshot()).size) throw Error('Connect a verified player and assign an eligible key')
     this.keybindPending = enabled && !this.keybindMode
     this.child.stdin.write(enabled ? 'arm\n' : 'disarm\n')
   }
